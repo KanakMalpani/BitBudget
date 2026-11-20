@@ -1,12 +1,12 @@
 # MPQ
 
 <p align="center">
-  <img src="docs/readme-banner.svg" alt="168 Linears across 24 layers, and the 2-bit, 8-bit, and fp16 files drawn to scale" width="100%">
+  <img src="docs/readme-banner.svg" alt="Whole-file Budgets for the 2-bit, 8-bit, and fp16 files, above the 168 Linears" width="100%">
 </p>
 
 One bit-width for every Linear in Qwen2.5-0.5B-Instruct. The budget is the file.
 
-The strip is the model: 24 layers, seven projections, 168 Linears, one cell each. It is the shape of the network, not a search result. The bars are payload bytes, drawn to scale. The Budget is the whole file: that payload, an 8-byte prefix, and a JSON header. The header is shorter at fp16 because that file stores no scales or zeros.
+The big numbers are the Budget, the whole file, drawn to scale. The smaller figure under each bar is the payload. The strip is the model: 24 layers, seven projections, 168 Linears, one cell each. It is the shape of the network, not a search result. The fp16 header is shorter because that file stores no scales or zeros.
 
 | File | Payload | Budget |
 | --- | ---: | ---: |
