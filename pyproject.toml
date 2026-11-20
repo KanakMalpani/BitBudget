@@ -3,7 +3,10 @@ name = "mpq"
 version = "0.0.1"
 description = "Mixed-precision bit allocation for a small language model."
 requires-python = ">=3.12"
-dependencies = ["numpy"]
+dependencies = ["numpy==2.5.5"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
