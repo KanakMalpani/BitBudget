@@ -25,11 +25,11 @@ One bit-width for every Unit.
 _Avoid_: config, scheme, policy
 
 **Budget**:
-The byte size of the whole serialized file, header included.
+The byte size of the whole serialized file, including the 8-byte prefix and the header.
 _Avoid_: average bits, bit budget, payload, memory limit
 
 **Payload**:
-The packed weights, scales, zeros, norms, and biases inside the file. The Budget is the payload plus the file header.
+The packed weights, scales, zeros, norms, and biases inside the file. The Budget is the payload plus the 8-byte prefix and the header.
 _Avoid_: file size, budget
 
 **Uniform**:
@@ -41,7 +41,7 @@ The part of a Budget that a uniform Allocation does not use.
 _Avoid_: padding, slack
 
 **Exact allocation**:
-The feasible Allocation with the smallest sum of Unit damages under a Budget. If two Allocations tie, the smaller file wins, then the earlier assignment in unit-name order.
+The feasible Allocation with the smallest sum of Unit damages under a Budget. If two Allocations tie, the smaller file wins, then the earlier assignment in the order from `spec.units()`, which lists layer 2 before layer 10.
 _Avoid_: ILP solution, optimum
 
 **Greedy allocation**:
