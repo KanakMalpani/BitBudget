@@ -25,8 +25,12 @@ One bit-width for every Unit.
 _Avoid_: config, scheme, policy
 
 **Budget**:
-The maximum serialized size of the whole model, in bytes.
-_Avoid_: average bits, bit budget, memory limit
+The byte size of the whole serialized file, header included.
+_Avoid_: average bits, bit budget, payload, memory limit
+
+**Payload**:
+The packed weights, scales, zeros, norms, and biases inside the file. The Budget is the payload plus the file header.
+_Avoid_: file size, budget
 
 **Uniform**:
 An Allocation in which every decoder Unit has the same bit-width. The Embedding may be 4, 8, or 16. Any bytes of the Budget that the next shared width does not fit are unspent.
@@ -37,11 +41,11 @@ The part of a Budget that a uniform Allocation does not use.
 _Avoid_: padding, slack
 
 **Exact allocation**:
-The feasible Allocation with the smallest sum of Unit damages under a Budget.
+The feasible Allocation with the smallest sum of Unit damages under a Budget. If two Allocations tie, the smaller file wins, then the earlier assignment in unit-name order.
 _Avoid_: ILP solution, optimum
 
 **Greedy allocation**:
-The Allocation made by starting at every Unit's maximum bit-width and lowering one Unit to its next lower allowed bit-width at a time, always taking the step with the smallest increase in Unit damage per byte saved, until the Budget is met.
+The Allocation made by starting at every Unit's maximum bit-width and lowering one Unit to its next lower allowed bit-width at a time, until the Budget is met. A step that does not increase Unit damage is taken first. Any other step is the one with the smallest increase in Unit damage per byte saved.
 _Avoid_: heuristic
 
 **Greedy gap**:

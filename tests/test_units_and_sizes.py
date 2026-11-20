@@ -73,6 +73,21 @@ def test_three_sizes_recomputed_from_shapes() -> None:
     assert payload_nbytes(QWEN_0_5B, uniform_allocation(QWEN_0_5B, 8, 8)) == eight_bit
 
 
+def test_budget_is_the_whole_file() -> None:
+    expected = {
+        (2, 4): (173_103_360, 173_179_536),
+        (8, 8): (509_540_608, 509_616_833),
+        (16, 16): (988_065_536, 988_099_859),
+    }
+    overheads = []
+    for (decoder_bits, embedding_bits), (payload, whole) in expected.items():
+        allocation = uniform_allocation(QWEN_0_5B, decoder_bits, embedding_bits)
+        assert payload_nbytes(QWEN_0_5B, allocation) == payload
+        assert file_nbytes(QWEN_0_5B, allocation) == whole
+        overheads.append(whole - payload)
+    assert overheads == [76_176, 76_225, 34_323]
+
+
 def test_written_file_length_equals_the_size_formula() -> None:
     allocation = uniform_allocation(TINY, decoder_bits=4, embedding_bits=8)
     arrays = {
@@ -111,6 +126,20 @@ def test_every_bit_width_quantizes_to_the_formula(decoder_bits: int) -> None:
 def test_zero_filled_file_has_the_same_length() -> None:
     allocation = uniform_allocation(TINY, decoder_bits=1, embedding_bits=4)
     assert len(build_file(TINY, allocation)) == file_nbytes(TINY, allocation)
+
+
+def test_bf16_writer_rounds_to_nearest_even() -> None:
+    allocation = uniform_allocation(TINY, decoder_bits=16, embedding_bits=16)
+    bias = np.zeros(TINY.hidden, dtype=np.float32)
+    bias[0] = np.array([0x3F800000], dtype=np.uint32).view(np.float32)[0]
+    bias[1] = np.array([0x3F808001], dtype=np.uint32).view(np.float32)[0]
+    name = "model.layers.0.self_attn.q_proj.bias"
+    _, tensors = parse_file(build_file(TINY, allocation, {name: bias}))
+    raw = next(data for entry, data in tensors if entry["name"] == name)
+    words = np.frombuffer(raw, dtype="<u2")
+    assert words[0] == 0x3F80
+    assert words[1] == 0x3F81
+    assert words[2] == 0
 
 
 def test_fp16_round_trip_is_within_half_an_ulp_band() -> None:
