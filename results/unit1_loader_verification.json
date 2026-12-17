@@ -1,0 +1,51 @@
+{
+  "calibration": {
+    "dataset": "allenai/c4",
+    "documents_considered": 467,
+    "draw": "numpy PCG64 seed 0 permutes documents in the first C4 English train shard; each sequence is the first 512 tokens of a document that has at least 512; the first 128 such documents are kept",
+    "file": "en/c4-train.00000-of-01024.json.gz",
+    "n_documents": 356317,
+    "preview": "2019 Football for Friendship World Championship!\nThe Eco Initiative of F4F 2019 is created in support of the animals whi",
+    "repeated_load_matches": true,
+    "revision": "1588ec454efa1a09f29cd18ddd04fe05fc8653a2",
+    "seed": 0,
+    "sequence_length": 512,
+    "sequences": 128,
+    "sha256": "ee695d5a940db09dde9e6989aa8c23e2271b260364b4fd06e149192fb0bc1181"
+  },
+  "evidence": "live Hugging Face download of the pinned revisions; tests/test_load.py uses in-memory documents and does not contact Hugging Face",
+  "held_out": {
+    "config": "wikitext-2-raw-v1",
+    "dataset": "Salesforce/wikitext",
+    "n_pages": 4358,
+    "n_tokens": 299078,
+    "preview": "\n\n = Robert Boulter = \n\n\n\n\n Robert Boulter is an English film , television and theatre actor . He had a guest @-@ starri",
+    "repeated_load_matches": true,
+    "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "sha256": "8ffcee84dd4b684ec631cb52845e18c9c181ce6fdb8b26d65a4ffdc3d35fbda3",
+    "split": "test"
+  },
+  "overlap": {
+    "calibration_sequences_found_in_held_out": 0,
+    "method": "exact contiguous 512-token windows of the held-out stream"
+  },
+  "reference": {
+    "all_finite": true,
+    "device": "cpu",
+    "dtype": "bfloat16",
+    "max_abs": 214.0,
+    "max_abs_name": "model.layers.8.self_attn.k_proj.bias",
+    "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "numel": 494032768,
+    "parameter_sha256": "7753f30664fcce38e1177371f5055d8b89fae220f24e69e0bdeffd5aad672310",
+    "repeated_load_matches": true,
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "tied_embedding": true
+  },
+  "stack": {
+    "datasets": "5.2.0",
+    "numpy": "2.5.5",
+    "torch": "2.16.0",
+    "transformers": "5.27.1"
+  }
+}
