@@ -347,6 +347,12 @@ def test_qwen_file_on_disk_equals_file_nbytes(
     listed = sum(int(entry["nbytes"]) for entry in header["tensors"])
     assert path.stat().st_size == 8 + header_len + listed
     assert listed == payload_nbytes(QWEN_0_5B, allocation)
+    if decoder_bits == 16:
+        # Omitted weights are holes. They read back as zeros and do not occupy the Budget.
+        with path.open("rb") as handle:
+            handle.seek(expected // 2)
+            assert handle.read(16) == b"\x00" * 16
+        assert path.stat().st_blocks * 512 < expected // 10
 
 
 def test_qwen_mixed_allocation_on_disk_equals_file_nbytes(tmp_path: Path) -> None:
