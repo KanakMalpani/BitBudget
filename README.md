@@ -22,4 +22,4 @@ The big numbers are the Budget, the whole file, drawn to scale. The smaller figu
 python -m pytest
 ```
 
-Nineteen tests. The words are in [GLOSSARY.md](GLOSSARY.md). The reasons are in [docs/adr](docs/adr).
+Fifty-four tests. The words are in [GLOSSARY.md](GLOSSARY.md). The reasons are in [docs/adr](docs/adr).

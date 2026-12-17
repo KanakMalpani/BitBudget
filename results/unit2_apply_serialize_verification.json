@@ -1,0 +1,144 @@
+{
+  "check": "Path.stat().st_size equals file_nbytes for every legal uniform bit-width, and for a mixed Allocation, on the tiny spec and on Qwen2.5-0.5B. Omitted Qwen weights are zero-filled, which keeps the length identical to a real payload.",
+  "qwen_mixed": {
+    "embedding_bits": 4,
+    "file_nbytes": 173781648,
+    "first_decoder_bits": 8,
+    "other_decoder_bits": 2,
+    "st_size": 173781648
+  },
+  "qwen_uniform": [
+    {
+      "decoder_bits": 1,
+      "embedding_bits": 4,
+      "file_nbytes": 122839414,
+      "payload_nbytes": 122784000,
+      "st_size": 122839414
+    },
+    {
+      "decoder_bits": 2,
+      "embedding_bits": 4,
+      "file_nbytes": 173179536,
+      "payload_nbytes": 173103360,
+      "st_size": 173179536
+    },
+    {
+      "decoder_bits": 4,
+      "embedding_bits": 4,
+      "file_nbytes": 262636176,
+      "payload_nbytes": 262560000,
+      "st_size": 262636176
+    },
+    {
+      "decoder_bits": 8,
+      "embedding_bits": 8,
+      "file_nbytes": 509616833,
+      "payload_nbytes": 509540608,
+      "st_size": 509616833
+    },
+    {
+      "decoder_bits": 16,
+      "embedding_bits": 16,
+      "file_nbytes": 988099859,
+      "payload_nbytes": 988065536,
+      "st_size": 988099859
+    }
+  ],
+  "round_trip_mixed_tiny": true,
+  "tiny_mixed": {
+    "file_nbytes": 133394,
+    "st_size": 133394
+  },
+  "tiny_uniform": [
+    {
+      "decoder_bits": 1,
+      "embedding_bits": 4,
+      "file_nbytes": 36003,
+      "st_size": 36003
+    },
+    {
+      "decoder_bits": 1,
+      "embedding_bits": 8,
+      "file_nbytes": 44196,
+      "st_size": 44196
+    },
+    {
+      "decoder_bits": 1,
+      "embedding_bits": 16,
+      "file_nbytes": 59848,
+      "st_size": 59848
+    },
+    {
+      "decoder_bits": 2,
+      "embedding_bits": 4,
+      "file_nbytes": 59886,
+      "st_size": 59886
+    },
+    {
+      "decoder_bits": 2,
+      "embedding_bits": 8,
+      "file_nbytes": 68079,
+      "st_size": 68079
+    },
+    {
+      "decoder_bits": 2,
+      "embedding_bits": 16,
+      "file_nbytes": 83731,
+      "st_size": 83731
+    },
+    {
+      "decoder_bits": 4,
+      "embedding_bits": 4,
+      "file_nbytes": 100849,
+      "st_size": 100849
+    },
+    {
+      "decoder_bits": 4,
+      "embedding_bits": 8,
+      "file_nbytes": 109042,
+      "st_size": 109042
+    },
+    {
+      "decoder_bits": 4,
+      "embedding_bits": 16,
+      "file_nbytes": 124694,
+      "st_size": 124694
+    },
+    {
+      "decoder_bits": 8,
+      "embedding_bits": 4,
+      "file_nbytes": 182773,
+      "st_size": 182773
+    },
+    {
+      "decoder_bits": 8,
+      "embedding_bits": 8,
+      "file_nbytes": 190966,
+      "st_size": 190966
+    },
+    {
+      "decoder_bits": 8,
+      "embedding_bits": 16,
+      "file_nbytes": 206618,
+      "st_size": 206618
+    },
+    {
+      "decoder_bits": 16,
+      "embedding_bits": 4,
+      "file_nbytes": 339793,
+      "st_size": 339793
+    },
+    {
+      "decoder_bits": 16,
+      "embedding_bits": 8,
+      "file_nbytes": 347986,
+      "st_size": 347986
+    },
+    {
+      "decoder_bits": 16,
+      "embedding_bits": 16,
+      "file_nbytes": 363638,
+      "st_size": 363638
+    }
+  ]
+}
