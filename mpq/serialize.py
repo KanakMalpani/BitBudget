@@ -7,9 +7,10 @@ round-to-nearest weights and the bfloat16 norms and biases.
 """
 
 import json
+import os
 import struct
 from pathlib import Path
-from typing import Iterator, Mapping
+from typing import BinaryIO, Iterator, Mapping
 
 import numpy as np
 
@@ -31,7 +32,7 @@ def build_file(
     allocation: Allocation,
     arrays: Mapping[str, np.ndarray] | None = None,
 ) -> bytes:
-    blob = b"".join(_iter_parts(spec, allocation, arrays or {}))
+    blob = b"".join(_as_bytes(part) for part in _iter_parts(spec, allocation, arrays or {}))
     if len(blob) != file_nbytes(spec, allocation):
         raise RuntimeError("writer length disagrees with the size formula")
     return blob
@@ -45,8 +46,8 @@ def write_file(
 ) -> int:
     """Write the serialized file and return its byte count.
 
-    That count is ``file_nbytes``. A weight that is omitted is zero-filled,
-    so the file is the same length as one that carries a real payload.
+    That count is ``file_nbytes``. A weight that is omitted is a hole of
+    zeros, so the file is the same length as one that carries a real payload.
     """
 
     destination = Path(path)
@@ -55,7 +56,7 @@ def write_file(
     written = 0
     with destination.open("wb") as handle:
         for part in _iter_parts(spec, allocation, arrays or {}):
-            written += handle.write(part)
+            written += _write_part(handle, part)
     size = destination.stat().st_size
     if written != expected or size != expected:
         destination.unlink(missing_ok=True)
@@ -104,11 +105,34 @@ def parse_file(data: bytes) -> tuple[dict[str, object], list[tuple[dict[str, obj
     return header, tensors
 
 
+class _ZeroSpan:
+    """A run of zero bytes. On disk it is a hole, so a Qwen file does not occupy its Budget."""
+
+    def __init__(self, n: int) -> None:
+        self.n = n
+
+
+def _as_bytes(part: bytes | _ZeroSpan) -> bytes:
+    if isinstance(part, _ZeroSpan):
+        return bytes(part.n)
+    return part
+
+
+def _write_part(handle: BinaryIO, part: bytes | _ZeroSpan) -> int:
+    if isinstance(part, _ZeroSpan):
+        if part.n <= 0:
+            return 0
+        handle.seek(part.n - 1, os.SEEK_CUR)
+        handle.write(b"\x00")
+        return part.n
+    return handle.write(part)
+
+
 def _iter_parts(
     spec: ModelSpec,
     allocation: Allocation,
     values: Mapping[str, np.ndarray],
-) -> Iterator[bytes]:
+) -> Iterator[bytes | _ZeroSpan]:
     header = _header_bytes(spec, allocation)
     yield MAGIC
     yield struct.pack("<I", len(header))
@@ -176,10 +200,10 @@ def _entry(name: str, role: str, dtype: str, shape: list[int], nbytes: int, bits
     return {"name": name, "role": role, "dtype": dtype, "bits": bits, "shape": shape, "nbytes": nbytes}
 
 
-def _unit_payload(unit: Unit, bits: int, values: np.ndarray | None) -> bytes:
+def _unit_payload(unit: Unit, bits: int, values: np.ndarray | None) -> bytes | _ZeroSpan:
     expected = weight_payload_nbytes(unit, bits)
     if values is None:
-        return bytes(expected)
+        return _ZeroSpan(expected)
     matrix = np.ascontiguousarray(values, dtype=np.float32)
     if matrix.shape != (unit.out_features, unit.in_features):
         raise ValueError(f"{unit.name} has shape {matrix.shape}, expected {(unit.out_features, unit.in_features)}")
@@ -190,9 +214,9 @@ def _unit_payload(unit: Unit, bits: int, values: np.ndarray | None) -> bytes:
     return payload
 
 
-def _fixed_payload(tensor: FixedTensor, values: np.ndarray | None) -> bytes:
+def _fixed_payload(tensor: FixedTensor, values: np.ndarray | None) -> bytes | _ZeroSpan:
     if values is None:
-        return bytes(tensor.numel * 2)
+        return _ZeroSpan(tensor.numel * 2)
     flat = np.ascontiguousarray(values, dtype=np.float32).reshape(-1)
     if flat.size != tensor.numel:
         raise ValueError(f"{tensor.name} has {flat.size} values, expected {tensor.numel}")
