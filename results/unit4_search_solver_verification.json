@@ -1,0 +1,36 @@
+{
+  "unit": 4,
+  "solver": "CBC",
+  "cases": [
+    {
+      "budget": 36003,
+      "ilp_objective": 75.0,
+      "dp_objective": 75.0,
+      "greedy_objective": 75.0,
+      "ilp_file_bytes": 36003,
+      "allocations_match": true,
+      "greedy_gap": 0.0
+    },
+    {
+      "budget": 199820,
+      "ilp_objective": 48.0,
+      "dp_objective": 48.0,
+      "greedy_objective": 65.0,
+      "ilp_file_bytes": 135345,
+      "allocations_match": true,
+      "greedy_gap": 17.0
+    },
+    {
+      "budget": 363638,
+      "ilp_objective": 48.0,
+      "dp_objective": 48.0,
+      "greedy_objective": 92.0,
+      "ilp_file_bytes": 135345,
+      "allocations_match": true,
+      "greedy_gap": 44.0
+    }
+  ],
+  "ilp_matches_dp": true,
+  "greedy_never_beats_ilp": true,
+  "monotonic": true
+}
