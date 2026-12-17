@@ -1,7 +1,9 @@
 """Sweep ten Budgets from the 2-bit file to the 8-bit file, plus the fp16 floor.
 
-Each finished Budget is checkpointed in ``results/sweep.json``. A second run
-skips Budgets already in that file. MPQ1 files land in ``results/sweep``.
+Each Allocation is scored with calibration KL, held-out KL (Damage), and
+WikiText-2 perplexity. Each finished Budget is checkpointed in
+``results/sweep.json``. A second run skips Budgets already in that file.
+MPQ1 files land in ``results/sweep``.
 """
 
 import argparse

@@ -4,8 +4,8 @@ The sweep asks `mpq.search` for the exact Allocation, the greedy Allocation,
 and the uniform baseline when that module is installed. Until then, each
 Budget still gets the uniform baseline, which leaves bytes the next shared
 width does not fit unspent. Every Allocation is written as an MPQ1 file
-whose `st_size` is `file_nbytes`, then scored with calibration KL and
-WikiText-2 perplexity.
+whose `st_size` is `file_nbytes`, then scored with calibration KL, held-out KL
+(Damage), and WikiText-2 perplexity.
 """
 
 import json
@@ -234,7 +234,7 @@ def _write_and_score(
     expected = file_nbytes(spec, allocation)
     if written != expected or size != expected:
         raise RuntimeError(f"wrote {written} bytes and stat reports {size}, file_nbytes is {expected}")
-    calibration_kl, perplexity = score_allocation(
+    calibration_kl, perplexity, held_out_kl = score_allocation(
         model,
         spec,
         allocation,
@@ -245,14 +245,16 @@ def _write_and_score(
         device=device,
         compute_dtype=compute_dtype,
     )
-    if perplexity is None:
-        raise RuntimeError("the sweep measures perplexity on held-out text")
+    if perplexity is None or held_out_kl is None:
+        raise RuntimeError("the sweep measures perplexity and held-out KL")
     return {
         "file_bytes": expected,
         "st_size": size,
         "path": str(path),
         "predicted_kl": predicted_kl(spec, damage, allocation),
         "calibration_kl": calibration_kl,
+        "held_out_kl": held_out_kl,
+        "damage": held_out_kl,
         "perplexity": perplexity,
         "unspent_bytes": budget - expected,
         "decoder_bits": decoder_bits,
@@ -262,9 +264,12 @@ def _write_and_score(
 
 
 def _point_ready(point: dict[str, Any]) -> bool:
-    if point.get("uniform") is None:
+    uniform = point.get("uniform")
+    if not isinstance(uniform, dict):
         return False
-    path = Path(point["uniform"]["path"])
+    if "held_out_kl" not in uniform or "damage" not in uniform:
+        return False
+    path = Path(uniform["path"])
     if not path.is_file():
         return False
     if _search is None:

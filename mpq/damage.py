@@ -384,8 +384,12 @@ def score_allocation(
     context_length: int,
     device: torch.device,
     compute_dtype: torch.dtype,
-) -> tuple[float, float | None]:
-    """Joint calibration KL, and perplexity when held-out tokens are given."""
+) -> tuple[float, float | None, float | None]:
+    """Calibration KL, WikiText-2 perplexity, and held-out KL.
+
+    Held-out KL is Damage: mean per-token ``D_KL(p_ref || p_q)`` in fp32 on
+    the text the search never sees. Perplexity is reported beside it.
+    """
 
     parameters = _unit_parameters(model, spec)
     masters = _masters(parameters)
@@ -400,16 +404,27 @@ def score_allocation(
             parameters=parameters,
         )
         perplexity_value = None
+        held_out_kl = None
         if held_out_ids is not None:
+            held_rows = _token_rows(held_out_ids.reshape(-1), context_length)
+            held_out_kl = _stream_kl(
+                model,
+                held_rows,
+                batch_size=batch_size,
+                device=device,
+                compute_dtype=compute_dtype,
+                reference=masters,
+                parameters=parameters,
+            )
             perplexity_value = token_perplexity(
                 model,
-                held_out_ids,
+                held_out_ids.reshape(-1),
                 context_length=context_length,
                 batch_size=batch_size,
                 device=device,
                 compute_dtype=compute_dtype,
             )
-    return calibration, perplexity_value
+    return calibration, perplexity_value, held_out_kl
 
 
 def token_perplexity(

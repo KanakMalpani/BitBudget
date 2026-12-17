@@ -20,6 +20,7 @@ from mpq.damage import (
     round_to_nearest_weight,
     run_additivity,
 )
+from mpq.quantize import dequantize_weight, quantize_weight
 from mpq.serialize import file_nbytes
 from mpq.spec import QWEN_0_5B, Allocation, ModelSpec, Unit, uniform_allocation
 from mpq.sweep import run_sweep, spec_budgets
@@ -131,8 +132,16 @@ def _model() -> TinyCausalLM:
     torch.manual_seed(0)
     model = TinyCausalLM(TINY)
     model.eval()
-    for parameter in model.parameters():
-        parameter.requires_grad_(False)
+    # The fp16 floor is the Reference when every weight already lies on the
+    # fp16 grid. Snap the matrices through the same round-to-nearest the file uses.
+    with torch.no_grad():
+        for parameter in model.parameters():
+            parameter.requires_grad_(False)
+            if parameter.ndim != 2:
+                continue
+            matrix = parameter.detach().float().cpu().numpy()
+            restored = dequantize_weight(matrix.shape, quantize_weight(matrix, 16))
+            parameter.copy_(torch.from_numpy(restored))
     return model
 
 
@@ -168,8 +177,10 @@ def _ranks(values: list[float]) -> list[float]:
 
 def test_sixteen_bit_self_kl_is_zero_and_quantized_kl_is_nonnegative() -> None:
     logits = torch.randn(2, 4, 16)
+    shifted = logits.clone()
+    shifted[..., 0] += 1
     assert mean_token_kl(logits, logits) == 0.0
-    assert mean_token_kl(logits, logits + 1) > 0.0
+    assert mean_token_kl(logits, shifted) > 0.0
 
     tables = measure_damage_tables(
         _model(),
@@ -384,5 +395,10 @@ def test_sweep_runner_writes_valid_sweep_json(tmp_path: Path) -> None:
         assert path.stat().st_size == uniform["file_bytes"]
         assert uniform["calibration_kl"] >= 0.0
         assert uniform["perplexity"] > 0.0
+        assert math.isfinite(uniform["held_out_kl"])
+        assert uniform["held_out_kl"] >= 0.0
+        assert uniform["damage"] == uniform["held_out_kl"]
         if point["kind"] == "fp16_floor":
             assert set(bits.values()) == {16}
+            assert uniform["held_out_kl"] == 0.0
+            assert uniform["damage"] == 0.0
