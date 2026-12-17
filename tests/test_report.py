@@ -232,6 +232,20 @@ def test_report_builds_frontier_correlations_and_plots(tmp_path: Path, monkeypat
     assert "model.layers.0.mlp.gate_proj.weight" in markdown
     assert "500" in markdown
     assert "greedy" in markdown
+    exact_rows = [line for line in markdown.splitlines() if line.startswith("| exact |")]
+    assert any("10.000000" in line and "0.200000" in line for line in exact_rows)
+    exact_summary = next(point for point in summary["pareto"]["points"] if point["method"] == "exact")
+    assert exact_summary["damage"] == pytest.approx(0.2)
+    kquant_summary = next(point for point in summary["pareto"]["points"] if point["series"] == "kquant")
+    assert kquant_summary["damage"] == pytest.approx(0.01)
+    damage_methods = [point["method"] for point in summary["damage_pareto"]["points"]]
+    assert "exact" in damage_methods
+    assert "llama_cpp_Q4_K_M" not in damage_methods
+    assert all(point["series"] != "kquant" for point in summary["damage_pareto"]["points"])
+    assert [point["method"] for point in summary["damage_pareto"]["frontier"]] == ["exact"]
+    damage_section = markdown.split("## Damage Pareto", 1)[1].split("## Additivity", 1)[0]
+    assert "0.200000" in damage_section
+    assert "llama_cpp" not in damage_section
 
     pareto = (output / "pareto.svg").read_text(encoding="utf-8")
     assert pareto.startswith("<?xml")
@@ -246,7 +260,14 @@ def test_report_builds_frontier_correlations_and_plots(tmp_path: Path, monkeypat
     assert 'data-split="held-out"' in additivity
     assert 'data-split="calibration"' in additivity
 
-    for name in ("pareto.png", "heatmap.png", "additivity.png"):
+    damage_plot = (output / "damage_pareto.svg").read_text(encoding="utf-8")
+    assert damage_plot.startswith("<?xml")
+    assert 'data-curve="damage"' in damage_plot
+    assert 'data-series="exact"' in damage_plot
+    assert 'data-series="kquant"' not in damage_plot
+    assert "Damage" in damage_plot
+
+    for name in ("pareto.png", "damage_pareto.png", "heatmap.png", "additivity.png"):
         png = (output / name).read_bytes()
         assert png.startswith(b"\x89PNG\r\n\x1a\n")
         assert b"IHDR" in png
@@ -277,6 +298,40 @@ def test_unrecognized_json_does_not_stop_the_report(tmp_path: Path, monkeypatch:
     assert "WikiText-2" in text
     assert (output / "pareto.svg").read_text(encoding="utf-8").startswith("<?xml")
     assert (output / "pareto.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_mpl_heatmap_draws_every_panel_and_the_embedding(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mpq.report import EvalPoint, _mpl_heatmap, heatmap_layout
+
+    exact_bits = _allocation(4, 8)
+    greedy_bits = _allocation(2, 4)
+    sparse_bits = _allocation(4, 8)
+    del sparse_bits["model.layers.0.self_attn.q_proj.weight"]
+    points = (
+        _eval_point("exact", "exact", exact_bits, budget=1000),
+        _eval_point("greedy", "greedy", greedy_bits, budget=1000),
+        _eval_point("uniform", "uniform", sparse_bits, budget=2000),
+    )
+    layout = heatmap_layout(points)
+    assert [panel["method"] for panel in layout] == ["exact", "greedy", "uniform"]
+    assert layout[0]["matrix"][0][0] == 8
+    assert layout[1]["matrix"][0][0] == 4
+    assert layout[2]["matrix"][1][0] is None
+    assert all(cell != 0 for panel in layout for row in panel["matrix"] for cell in row)
+
+    fake = _RecordingPyplot()
+    monkeypatch.setattr("mpq.report.plt", fake)
+    _mpl_heatmap(tmp_path / "heatmap.png", points)
+    drawn = fake.figures[0].axes[0]
+    assert len(drawn) == 3
+    assert [axis.title for axis in drawn] == ["exact budget 1000", "greedy budget 1000", "uniform budget 2000"]
+    assert drawn[0].yticklabels[0] == "Embedding"
+    assert drawn[1].yticklabels[0] == "Embedding"
+    assert drawn[0].images[0][0][0] == 8.0
+    assert drawn[1].images[0][0][0] == 4.0
+    assert math.isnan(drawn[2].images[0][1][0])
+    assert all(not _is_zero(cell) for axis in drawn for row in axis.images[0] for cell in row)
+    assert (tmp_path / "heatmap.png").is_file()
 
 
 def test_matplotlib_backend_is_agg_when_it_is_installed() -> None:
@@ -314,9 +369,9 @@ def _allocation(decoder_bits: int, embedding_bits: int) -> dict[str, int]:
     return bits
 
 
-def _record(method: str, file_nbytes: int, ppl: float) -> dict[str, object]:
+def _record(method: str, file_nbytes: int, ppl: float, damage: float | None = None) -> dict[str, object]:
     tokens = 255
-    return {
+    row: dict[str, object] = {
         "method": method,
         "file_nbytes": file_nbytes,
         "bits_per_param_effective": file_nbytes * 8 / 494_032_768,
@@ -325,6 +380,87 @@ def _record(method: str, file_nbytes: int, ppl: float) -> dict[str, object]:
         "tokens": tokens,
         "notes": "synthetic",
     }
+    if damage is not None:
+        row["damage"] = damage
+    return row
+
+
+def _eval_point(method: str, series: str, bits: dict[str, int], budget: int) -> "object":
+    from mpq.report import EvalPoint
+
+    return EvalPoint(
+        method,
+        series,
+        100,
+        budget,
+        None,
+        10.0,
+        0.2,
+        None,
+        tuple(sorted(bits.items())),
+        "test",
+    )
+
+
+def _is_zero(value: float) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and not math.isnan(value) and value == 0
+
+
+class _RecordingAxes:
+    def __init__(self) -> None:
+        self.images: list[list[list[float]]] = []
+        self.title: str | None = None
+        self.yticklabels: list[str] | None = None
+
+    def imshow(self, grid, aspect: str | None = None, vmin: float | None = None, vmax: float | None = None):
+        self.images.append(grid)
+        return object()
+
+    def set_title(self, title: str) -> None:
+        self.title = title
+
+    def set_yticks(self, ticks) -> None:
+        return None
+
+    def set_yticklabels(self, labels) -> None:
+        self.yticklabels = list(labels)
+
+    def set_xticks(self, ticks) -> None:
+        return None
+
+    def set_xticklabels(self, labels, rotation: int = 0) -> None:
+        return None
+
+    def set_axis_off(self) -> None:
+        return None
+
+
+class _RecordingFigure:
+    def __init__(self, axes) -> None:
+        self.axes = axes
+
+    def colorbar(self, image, ax=None) -> None:
+        return None
+
+    def tight_layout(self) -> None:
+        return None
+
+    def savefig(self, path, format: str | None = None) -> None:
+        Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 16)
+
+
+class _RecordingPyplot:
+    def __init__(self) -> None:
+        self.figures: list[_RecordingFigure] = []
+
+    def subplots(self, nrows: int = 1, ncols: int = 1, figsize=None, dpi: int | None = None, squeeze: bool = True):
+        axes = [[_RecordingAxes() for _column in range(ncols)] for _row in range(nrows)]
+        figure = _RecordingFigure(axes)
+        self.figures.append(figure)
+        return figure, axes
+
+    def close(self, figure) -> None:
+        return None
 
 
 def _write_fixtures(results: Path) -> None:
@@ -332,7 +468,7 @@ def _write_fixtures(results: Path) -> None:
         "records": [
             _record("uniform_rtn_2_4", 80, 11.0),
             _record("uniform_rtn_16_16", 500, 7.0),
-            _record("llama_cpp_Q4_K_M", 200, 9.0),
+            _record("llama_cpp_Q4_K_M", 200, 9.0, damage=0.01),
         ]
     }
     sweep = {

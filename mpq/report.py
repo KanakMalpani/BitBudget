@@ -84,12 +84,23 @@ def _bit_key(value: object) -> int | None:
 
 @dataclass(frozen=True)
 class ParetoPoint:
-    """One file on the perplexity chart."""
+    """One file on the perplexity chart. ``damage`` is held-out token KL when it was measured."""
 
     method: str
     series: str
     file_nbytes: int
     wikitext2_ppl: float
+    damage: float | None = None
+
+
+@dataclass(frozen=True)
+class DamageCurvePoint:
+    """One Allocation on the Damage chart. k-quants are never placed here."""
+
+    method: str
+    series: str
+    file_nbytes: int
+    damage: float
 
 
 @dataclass(frozen=True)
@@ -253,21 +264,36 @@ def pareto_frontier(points: Sequence[ParetoPoint]) -> list[ParetoPoint]:
     The result is ordered by file size, then perplexity, then method.
     """
 
-    frontier: list[ParetoPoint] = []
+    return _undominated(points, lambda point: point.wikitext2_ppl)
+
+
+def damage_frontier(points: Sequence[DamageCurvePoint]) -> list[DamageCurvePoint]:
+    """Allocations no other Allocation weakly beats on both size and Damage.
+
+    Smaller files and lower held-out KL are better. k-quants are not inputs.
+    """
+
+    return _undominated(points, lambda point: point.damage)
+
+
+def _undominated(points, y_of):
+    frontier = []
     for point in points:
+        y_point = y_of(point)
         dominated = False
         for other in points:
             if other is point:
                 continue
+            y_other = y_of(other)
             not_larger = other.file_nbytes <= point.file_nbytes
-            not_worse = other.wikitext2_ppl <= point.wikitext2_ppl
-            strictly = other.file_nbytes < point.file_nbytes or other.wikitext2_ppl < point.wikitext2_ppl
+            not_worse = y_other <= y_point
+            strictly = other.file_nbytes < point.file_nbytes or y_other < y_point
             if not_larger and not_worse and strictly:
                 dominated = True
                 break
         if not dominated:
             frontier.append(point)
-    frontier.sort(key=lambda point: (point.file_nbytes, point.wikitext2_ppl, point.method))
+    frontier.sort(key=lambda point: (point.file_nbytes, y_of(point), point.method))
     return frontier
 
 
@@ -450,17 +476,21 @@ def load_results(directory: Path) -> Study:
 
 
 def generate_report(results_dir: Path, output_dir: Path) -> dict[str, object]:
-    """Write the markdown report, summary JSON, and the three plots."""
+    """Write the markdown report, summary JSON, and the plots."""
 
     study = load_results(results_dir)
     summary = build_summary(study)
     output_dir.mkdir(parents=True, exist_ok=True)
     pareto_points = _pareto_points(study)
     frontier = pareto_frontier(pareto_points)
+    damage_points = _damage_curve_points(study)
+    damage_front = damage_frontier(damage_points)
     (output_dir / "pareto.svg").write_text(_pareto_svg(pareto_points, frontier), encoding="utf-8")
+    (output_dir / "damage_pareto.svg").write_text(_damage_svg(damage_points, damage_front), encoding="utf-8")
     (output_dir / "heatmap.svg").write_text(_heatmap_svg(study.points), encoding="utf-8")
     (output_dir / "additivity.svg").write_text(_additivity_svg(study.additivity), encoding="utf-8")
     _write_pareto_png(output_dir / "pareto.png", pareto_points, frontier)
+    _write_damage_png(output_dir / "damage_pareto.png", damage_points, damage_front)
     _write_heatmap_png(output_dir / "heatmap.png", study.points)
     _write_additivity_png(output_dir / "additivity.png", study.additivity)
     (output_dir / "REPORT.md").write_text(_markdown(study, summary), encoding="utf-8")
@@ -478,6 +508,7 @@ def build_summary(study: Study) -> dict[str, object]:
     for point in sorted(pareto_points, key=lambda item: (item.file_nbytes, item.wikitext2_ppl, item.method)):
         listed.append(
             {
+                "damage": point.damage,
                 "file_nbytes": point.file_nbytes,
                 "method": point.method,
                 "on_frontier": (point.method, point.file_nbytes, point.wikitext2_ppl) in frontier_keys,
@@ -485,11 +516,16 @@ def build_summary(study: Study) -> dict[str, object]:
                 "wikitext2_ppl": point.wikitext2_ppl,
             }
         )
+    damage_points = _damage_curve_points(study)
+    damage_front = damage_frontier(damage_points)
+    damage_keys = {(point.method, point.file_nbytes, point.damage) for point in damage_front}
     return {
         "additivity": _additivity_summary(study.additivity),
         "artifacts": {
             "additivity_png": "additivity.png",
             "additivity_svg": "additivity.svg",
+            "damage_pareto_png": "damage_pareto.png",
+            "damage_pareto_svg": "damage_pareto.svg",
             "heatmap_png": "heatmap.png",
             "heatmap_svg": "heatmap.svg",
             "pareto_png": "pareto.png",
@@ -506,9 +542,30 @@ def build_summary(study: Study) -> dict[str, object]:
         },
         "ignored": list(study.ignored),
         "inputs": list(study.inputs),
+        "damage_pareto": {
+            "frontier": [
+                {
+                    "damage": point.damage,
+                    "file_nbytes": point.file_nbytes,
+                    "method": point.method,
+                }
+                for point in damage_front
+            ],
+            "points": [
+                {
+                    "damage": point.damage,
+                    "file_nbytes": point.file_nbytes,
+                    "method": point.method,
+                    "on_frontier": (point.method, point.file_nbytes, point.damage) in damage_keys,
+                    "series": point.series,
+                }
+                for point in sorted(damage_points, key=lambda item: (item.file_nbytes, item.damage, item.method))
+            ],
+        },
         "pareto": {
             "frontier": [
                 {
+                    "damage": point.damage,
                     "file_nbytes": point.file_nbytes,
                     "method": point.method,
                     "wikitext2_ppl": point.wikitext2_ppl,
@@ -900,6 +957,30 @@ def _pareto_points(study: Study) -> list[ParetoPoint]:
                 series=point.series,
                 file_nbytes=point.file_nbytes,
                 wikitext2_ppl=point.wikitext2_ppl,
+                damage=point.damage,
+            )
+        )
+    return points
+
+
+def _damage_curve_points(study: Study) -> list[DamageCurvePoint]:
+    """Held-out KL against file size. llama.cpp k-quants stay off this curve."""
+
+    points: list[DamageCurvePoint] = []
+    seen: set[tuple[str, int, float]] = set()
+    for point in study.points:
+        if point.series == "kquant" or point.file_nbytes is None or point.damage is None:
+            continue
+        key = (point.method, point.file_nbytes, point.damage)
+        if key in seen:
+            continue
+        seen.add(key)
+        points.append(
+            DamageCurvePoint(
+                method=point.method,
+                series=point.series,
+                file_nbytes=point.file_nbytes,
+                damage=point.damage,
             )
         )
     return points
@@ -1034,6 +1115,13 @@ def _markdown(study: Study, summary: dict[str, object]) -> str:
         "",
         _floor_line(summary),
         "",
+        "## Damage Pareto",
+        "",
+        "Damage is held-out token KL from the Reference, plotted against the same whole-file bytes. "
+        "llama.cpp k-quants are left off this curve.",
+        "",
+        _damage_table(summary),
+        "",
         _gap_line(summary),
         "",
         "## Additivity",
@@ -1079,7 +1167,29 @@ def _pareto_table(summary: Mapping[str, object]) -> str:
     if not isinstance(points, list) or not points:
         return "No WikiText-2 perplexity points were in the result files."
     lines = [
-        "| method | series | file_nbytes | WikiText-2 perplexity | frontier |",
+        "| method | series | file_nbytes | WikiText-2 perplexity | Damage | frontier |",
+        "| --- | --- | ---: | ---: | ---: | --- |",
+    ]
+    for point in points:
+        if not isinstance(point, dict):
+            continue
+        mark = "yes" if point.get("on_frontier") else ""
+        lines.append(
+            f"| {point['method']} | {point['series']} | {point['file_nbytes']} | "
+            f"{_format_float(point.get('wikitext2_ppl'))} | {_format_float(point.get('damage'))} | {mark} |"
+        )
+    return "\n".join(lines)
+
+
+def _damage_table(summary: Mapping[str, object]) -> str:
+    curve = summary.get("damage_pareto")
+    if not isinstance(curve, dict):
+        return "No Damage points."
+    points = curve.get("points")
+    if not isinstance(points, list) or not points:
+        return "No Allocation in these files has held-out Damage."
+    lines = [
+        "| method | series | file_nbytes | Damage | frontier |",
         "| --- | --- | ---: | ---: | --- |",
     ]
     for point in points:
@@ -1088,7 +1198,7 @@ def _pareto_table(summary: Mapping[str, object]) -> str:
         mark = "yes" if point.get("on_frontier") else ""
         lines.append(
             f"| {point['method']} | {point['series']} | {point['file_nbytes']} | "
-            f"{_format_float(point['wikitext2_ppl'])} | {mark} |"
+            f"{_format_float(point.get('damage'))} | {mark} |"
         )
     return "\n".join(lines)
 
@@ -1206,24 +1316,46 @@ def _format_float(value: object) -> str:
 
 
 def _pareto_svg(points: Sequence[ParetoPoint], frontier: Sequence[ParetoPoint]) -> str:
+    return _curve_svg(
+        points,
+        frontier,
+        title="WikiText-2 perplexity vs whole-file bytes",
+        ylabel="WikiText-2 perplexity",
+        empty="No perplexity points",
+        curve="perplexity",
+        y_of=lambda point: point.wikitext2_ppl,
+    )
+
+
+def _damage_svg(points: Sequence[DamageCurvePoint], frontier: Sequence[DamageCurvePoint]) -> str:
+    return _curve_svg(
+        points,
+        frontier,
+        title="Damage vs whole-file bytes",
+        ylabel="Damage",
+        empty="No Damage points",
+        curve="damage",
+        y_of=lambda point: point.damage,
+    )
+
+
+def _curve_svg(points, frontier, *, title: str, ylabel: str, empty: str, curve: str, y_of) -> str:
     width, height = 960, 560
     body = [
-        "<text x='480' y='28' text-anchor='middle' font-family='sans-serif' font-size='16'>"
-        "WikiText-2 perplexity vs whole-file bytes</text>",
+        f"<text x='480' y='28' text-anchor='middle' font-family='sans-serif' font-size='16'>{_xml(title)}</text>",
         "<text x='480' y='548' text-anchor='middle' font-family='sans-serif' font-size='13'>whole-file bytes</text>",
-        "<text x='18' y='300' text-anchor='middle' font-family='sans-serif' font-size='13' "
-        "transform='rotate(-90 18 300)'>WikiText-2 perplexity</text>",
+        f"<text x='18' y='300' text-anchor='middle' font-family='sans-serif' font-size='13' "
+        f"transform='rotate(-90 18 300)'>{_xml(ylabel)}</text>",
     ]
     if not points:
         body.append(
-            "<text x='480' y='280' text-anchor='middle' font-family='sans-serif' font-size='14'>"
-            "No perplexity points</text>"
+            f"<text x='480' y='280' text-anchor='middle' font-family='sans-serif' font-size='14'>{_xml(empty)}</text>"
         )
         return _svg(width, height, body)
     left, right, top, bottom = 70, 920, 48, 510
-    x_of, y_of = _scales(
+    x_of, y_pos = _scales(
         [point.file_nbytes for point in points],
-        [point.wikitext2_ppl for point in points],
+        [y_of(point) for point in points],
         left,
         right,
         top,
@@ -1232,13 +1364,16 @@ def _pareto_svg(points: Sequence[ParetoPoint], frontier: Sequence[ParetoPoint]) 
     body.append(f"<line x1='{left}' y1='{bottom}' x2='{right}' y2='{bottom}' stroke='#222'/>")
     body.append(f"<line x1='{left}' y1='{top}' x2='{left}' y2='{bottom}' stroke='#222'/>")
     if len(frontier) >= 2:
-        polyline = " ".join(f"{x_of(point.file_nbytes):.2f},{y_of(point.wikitext2_ppl):.2f}" for point in frontier)
-        body.append(f"<polyline data-role='frontier' fill='none' stroke='#222' stroke-width='1.5' points='{polyline}'/>")
+        polyline = " ".join(f"{x_of(point.file_nbytes):.2f},{y_pos(y_of(point)):.2f}" for point in frontier)
+        body.append(
+            f"<polyline data-role='frontier' data-curve='{curve}' fill='none' stroke='#222' "
+            f"stroke-width='1.5' points='{polyline}'/>"
+        )
     for point in points:
         color = _series_color(point.series)
         body.append(
-            f'<circle data-series="{point.series}" data-method="{_xml(point.method)}" '
-            f"cx='{x_of(point.file_nbytes):.2f}' cy='{y_of(point.wikitext2_ppl):.2f}' r='5' fill='{color}'/>"
+            f'<circle data-series="{point.series}" data-curve="{curve}" data-method="{_xml(point.method)}" '
+            f"cx='{x_of(point.file_nbytes):.2f}' cy='{y_pos(y_of(point)):.2f}' r='5' fill='{color}'/>"
         )
     return _svg(width, height, body)
 
@@ -1365,6 +1500,31 @@ def _heatmap_panels(
     return panels
 
 
+def heatmap_layout(points: Sequence[EvalPoint]) -> list[dict[str, object]]:
+    """One matrix per Allocation panel.
+
+    Row 0 is the Embedding, stored in the first column. Later rows are decoder
+    layers in order, one cell per projection. A missing Unit is ``None``, not 0.
+    """
+
+    panels = _heatmap_panels(points)
+    layers = _layer_indexes(panels)
+    layout: list[dict[str, object]] = []
+    width = len(PROJECTION_ORDER)
+    for method, budget, allocation in panels:
+        assigned = dict(allocation)
+        matrix: list[list[int | None]] = [[assigned.get(EMBEDDING_NAME)] + [None] * (width - 1)]
+        for layer in layers:
+            matrix.append(
+                [
+                    assigned.get(f"model.layers.{layer}.{projection}.weight")
+                    for projection in PROJECTION_ORDER
+                ]
+            )
+        layout.append({"budget": budget, "layers": layers, "matrix": matrix, "method": method})
+    return layout
+
+
 def _layer_indexes(panels: Sequence[tuple[str, int, tuple[tuple[str, int], ...]]]) -> list[int]:
     layers: set[int] = set()
     for _method, _budget, allocation in panels:
@@ -1443,13 +1603,37 @@ def _xml(text: str) -> str:
 
 
 def _write_pareto_png(path: Path, points: Sequence[ParetoPoint], frontier: Sequence[ParetoPoint]) -> None:
+    _write_curve_png(
+        path,
+        points,
+        frontier,
+        y_of=lambda point: point.wikitext2_ppl,
+        xlabel="whole-file bytes",
+        ylabel="WikiText-2 perplexity",
+        title="WikiText-2 perplexity vs whole-file bytes",
+    )
+
+
+def _write_damage_png(path: Path, points: Sequence[DamageCurvePoint], frontier: Sequence[DamageCurvePoint]) -> None:
+    _write_curve_png(
+        path,
+        points,
+        frontier,
+        y_of=lambda point: point.damage,
+        xlabel="whole-file bytes",
+        ylabel="Damage",
+        title="Damage vs whole-file bytes",
+    )
+
+
+def _write_curve_png(path: Path, points, frontier, *, y_of, xlabel: str, ylabel: str, title: str) -> None:
     if plt is not None:
-        _mpl_pareto(path, points, frontier)
+        _mpl_curve(path, points, frontier, y_of=y_of, xlabel=xlabel, ylabel=ylabel, title=title)
         return
     path.write_bytes(
         _raster_scatter(
-            [(point.file_nbytes, point.wikitext2_ppl, point.series) for point in points],
-            frontier_xy=[(point.file_nbytes, point.wikitext2_ppl) for point in frontier],
+            [(point.file_nbytes, y_of(point), point.series) for point in points],
+            frontier_xy=[(point.file_nbytes, y_of(point)) for point in frontier],
         )
     )
 
@@ -1469,7 +1653,7 @@ def _write_heatmap_png(path: Path, points: Sequence[EvalPoint]) -> None:
     path.write_bytes(_raster_heatmap(points))
 
 
-def _mpl_pareto(path: Path, points: Sequence[ParetoPoint], frontier: Sequence[ParetoPoint]) -> None:
+def _mpl_curve(path: Path, points, frontier, *, y_of, xlabel: str, ylabel: str, title: str) -> None:
     if plt is None:
         return
     figure, axes = plt.subplots(figsize=(9.6, 5.4), dpi=100)
@@ -1479,19 +1663,19 @@ def _mpl_pareto(path: Path, points: Sequence[ParetoPoint], frontier: Sequence[Pa
             continue
         axes.scatter(
             [point.file_nbytes for point in group],
-            [point.wikitext2_ppl for point in group],
+            [y_of(point) for point in group],
             label=series,
             c=_series_color(series),
         )
     if len(frontier) >= 2:
         axes.plot(
             [point.file_nbytes for point in frontier],
-            [point.wikitext2_ppl for point in frontier],
+            [y_of(point) for point in frontier],
             color="#222222",
         )
-    axes.set_xlabel("whole-file bytes")
-    axes.set_ylabel("WikiText-2 perplexity")
-    axes.set_title("WikiText-2 perplexity vs whole-file bytes")
+    axes.set_xlabel(xlabel)
+    axes.set_ylabel(ylabel)
+    axes.set_title(title)
     figure.tight_layout()
     figure.savefig(path, format="png")
     plt.close(figure)
@@ -1515,21 +1699,29 @@ def _mpl_additivity(path: Path, rows: Sequence[tuple[float, float, str]]) -> Non
 def _mpl_heatmap(path: Path, points: Sequence[EvalPoint]) -> None:
     if plt is None:
         return
-    panels = _heatmap_panels(points)
-    figure, axes = plt.subplots(figsize=(9.6, 5.4), dpi=100)
-    if not panels:
-        axes.set_axis_off()
-        axes.set_title("No Allocation")
+    layout = heatmap_layout(points)
+    count = max(len(layout), 1)
+    figure, axes = plt.subplots(1, count, figsize=(max(4.8 * count, 9.6), 5.4), dpi=100, squeeze=False)
+    row = axes[0]
+    if not layout:
+        row[0].set_axis_off()
+        row[0].set_title("No Allocation")
     else:
-        method, budget, allocation = panels[0]
-        layers = _layer_indexes(panels)
-        grid = []
-        assigned = dict(allocation)
-        for layer in layers:
-            grid.append([assigned.get(f"model.layers.{layer}.{projection}.weight", 0) for projection in PROJECTION_ORDER])
-        image = axes.imshow(grid or [[0]], aspect="auto")
-        figure.colorbar(image, ax=axes)
-        axes.set_title(f"{method} budget {budget}")
+        labels_x = [projection.rsplit(".", 1)[-1] for projection in PROJECTION_ORDER]
+        for axis, panel in zip(row, layout, strict=True):
+            matrix = panel["matrix"]
+            if not isinstance(matrix, list):
+                continue
+            grid = [[float("nan") if cell is None else float(cell) for cell in line] for line in matrix]
+            image = axis.imshow(grid, aspect="auto", vmin=1, vmax=16)
+            layers = panel["layers"]
+            layer_labels = [f"layer {layer}" for layer in layers] if isinstance(layers, list) else []
+            axis.set_title(f"{panel['method']} budget {panel['budget']}")
+            axis.set_yticks(list(range(1 + len(layer_labels))))
+            axis.set_yticklabels(["Embedding", *layer_labels])
+            axis.set_xticks(list(range(len(PROJECTION_ORDER))))
+            axis.set_xticklabels(labels_x, rotation=90)
+            figure.colorbar(image, ax=axis)
     figure.tight_layout()
     figure.savefig(path, format="png")
     plt.close(figure)
