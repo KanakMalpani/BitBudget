@@ -1,0 +1,398 @@
+"""Baselines schema, Pareto frontier, additivity correlations, and the report."""
+
+import importlib.util
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from mpq.serialize import MAGIC, build_file, file_nbytes
+from mpq.spec import PROJECTION_ORDER, ModelSpec, uniform_allocation
+
+ROOT = Path(__file__).resolve().parents[1]
+BASELINES_SCRIPT = ROOT / "scripts" / "run_baselines.py"
+TINY = ModelSpec(
+    name="tiny",
+    n_layers=1,
+    hidden=128,
+    intermediate=256,
+    vocab=128,
+    kv_out=128,
+)
+
+
+def test_pearson_and_spearman_match_known_relationships() -> None:
+    from mpq.report import average_ranks, pearson, spearman
+
+    assert pearson([1.0, 2.0, 3.0, 4.0], [1.0, 2.0, 3.0, 4.0]) == pytest.approx(1.0)
+    assert pearson([1.0, 2.0, 3.0, 4.0], [4.0, 3.0, 2.0, 1.0]) == pytest.approx(-1.0)
+    assert spearman([1.0, 2.0, 3.0, 4.0], [1.0, 2.0, 3.0, 100.0]) == pytest.approx(1.0)
+    assert pearson([1.0, 2.0, 3.0, 4.0], [1.0, 2.0, 3.0, 100.0]) < 0.99
+    assert average_ranks([10.0, 30.0, 30.0, 40.0]) == [1.0, 2.5, 2.5, 4.0]
+    tied = spearman([1.0, 2.0, 2.0], [1.0, 3.0, 2.0])
+    assert tied == pytest.approx(pearson([1.0, 2.5, 2.5], [1.0, 3.0, 2.0]))
+    assert pearson([1.0, 1.0, 1.0], [1.0, 2.0, 3.0]) is None
+    assert spearman([1.0], [2.0]) is None
+    with pytest.raises(ValueError):
+        pearson([1.0, 2.0], [1.0])
+
+
+def test_ten_budgets_run_from_the_two_bit_file_to_the_eight_bit_file() -> None:
+    from mpq.report import sweep_budgets
+    from mpq.spec import QWEN_0_5B
+
+    budgets = sweep_budgets()
+    assert len(budgets) == 10
+    assert budgets == tuple(sorted(set(budgets)))
+    assert budgets[0] == file_nbytes(QWEN_0_5B, uniform_allocation(QWEN_0_5B, 2, 4))
+    assert budgets[-1] == file_nbytes(QWEN_0_5B, uniform_allocation(QWEN_0_5B, 8, 8))
+    assert budgets[-1] > budgets[0]
+
+
+def test_pareto_frontier_keeps_undominated_files() -> None:
+    from mpq.report import ParetoPoint, pareto_frontier
+
+    points = [
+        ParetoPoint("uniform_rtn_2_4", "uniform", 80, 11.0),
+        ParetoPoint("exact", "exact", 100, 10.0),
+        ParetoPoint("greedy", "greedy", 100, 12.0),
+        ParetoPoint("between", "uniform", 90, 10.5),
+        ParetoPoint("llama_cpp_Q4_K_M", "kquant", 200, 9.0),
+        ParetoPoint("dominated", "greedy", 150, 15.0),
+        ParetoPoint("uniform_rtn_16_16", "floor", 500, 7.0),
+    ]
+    frontier = pareto_frontier(points)
+    assert [point.method for point in frontier] == [
+        "uniform_rtn_2_4",
+        "between",
+        "exact",
+        "llama_cpp_Q4_K_M",
+        "uniform_rtn_16_16",
+    ]
+    tied = pareto_frontier(
+        [
+            ParetoPoint("exact", "exact", 5, 1.0),
+            ParetoPoint("greedy", "greedy", 5, 1.0),
+        ]
+    )
+    assert [point.method for point in tied] == ["exact", "greedy"]
+
+
+def test_dry_run_writes_a_schema_valid_baseline_file(tmp_path: Path) -> None:
+    from mpq.report import BASELINE_FIELDS, KQUANT_TYPES, UNIFORM_RUNGS, validate_baselines
+    from mpq.spec import QWEN_0_5B
+
+    output = tmp_path / "baselines.json"
+    first = subprocess.run(
+        [sys.executable, str(BASELINES_SCRIPT), "--dry-run", "--output", str(output)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert first.returncode == 0, first.stderr
+    payload = output.read_bytes()
+    second = subprocess.run(
+        [sys.executable, str(BASELINES_SCRIPT), "--dry-run", "--output", str(output)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert second.returncode == 0, second.stderr
+    assert output.read_bytes() == payload
+
+    document = json.loads(payload)
+    validate_baselines(document)
+    checked = subprocess.run(
+        [sys.executable, str(BASELINES_SCRIPT), "--validate", str(output)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert checked.returncode == 0, checked.stderr
+
+    assert document["dry_run"] is True
+    assert document["context_length"] == 512
+    assert document["n_parameters"] == 494_032_768
+    assert document["model"] == QWEN_0_5B.name
+    methods = [f"uniform_rtn_{decoder}_{embedding}" for decoder, embedding in UNIFORM_RUNGS]
+    methods.extend(f"llama_cpp_{name}" for name in KQUANT_TYPES)
+    assert [row["method"] for row in document["records"]] == methods
+    for row in document["records"]:
+        assert set(row) == set(BASELINE_FIELDS)
+        assert row["wikitext2_ppl"] is None
+        assert row["nll"] is None
+        assert row["tokens"] is None
+        assert row["notes"]
+    for decoder_bits, embedding_bits in UNIFORM_RUNGS:
+        row = next(
+            item
+            for item in document["records"]
+            if item["method"] == f"uniform_rtn_{decoder_bits}_{embedding_bits}"
+        )
+        allocation = uniform_allocation(QWEN_0_5B, decoder_bits, embedding_bits)
+        assert row["file_nbytes"] == file_nbytes(QWEN_0_5B, allocation)
+        assert row["bits_per_param_effective"] == pytest.approx(
+            row["file_nbytes"] * 8 / document["n_parameters"]
+        )
+    for name in KQUANT_TYPES:
+        row = next(item for item in document["records"] if item["method"] == f"llama_cpp_{name}")
+        assert row["file_nbytes"] is None
+        assert row["bits_per_param_effective"] is None
+
+    broken = json.loads(payload)
+    del broken["records"][0]["notes"]
+    rejected = tmp_path / "broken.json"
+    rejected.write_text(json.dumps(broken), encoding="utf-8")
+    failed = subprocess.run(
+        [sys.executable, str(BASELINES_SCRIPT), "--validate", str(rejected)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert failed.returncode == 1
+    from mpq.report import validate_baselines as check
+
+    with pytest.raises(ValueError):
+        check(broken)
+
+
+def test_llama_perplexity_log_parses_the_final_estimate() -> None:
+    from mpq.report import parse_llama_perplexity, scored_tokens_per_chunk
+
+    log = "\n".join(
+        [
+            "perplexity: calculating perplexity over 114 chunks, n_ctx=512, batch_size=512, n_seq=4",
+            "[1]8.2134,[2]7.9872,[114]6.3215,",
+            "Final estimate: PPL = 6.3215 +/- 0.04821",
+        ]
+    )
+    parsed = parse_llama_perplexity(log)
+    assert parsed["wikitext2_ppl"] == pytest.approx(6.3215)
+    assert parsed["tokens"] == 114 * scored_tokens_per_chunk(512)
+    assert parsed["nll"] == pytest.approx(math.log(6.3215) * parsed["tokens"])
+    with pytest.raises(ValueError):
+        parse_llama_perplexity("no estimate here")
+
+
+def test_on_disk_uniform_file_matches_the_budget_formula(tmp_path: Path) -> None:
+    module = _load_baselines()
+    allocation = uniform_allocation(TINY, decoder_bits=4, embedding_bits=8)
+    path = tmp_path / "nested" / "uniform.mpq"
+    size = module.write_serialized_file(path, TINY, allocation)
+    assert size == file_nbytes(TINY, allocation)
+    assert path.stat().st_size == size
+    blob = path.read_bytes()
+    assert blob[:4] == MAGIC
+    assert blob == build_file(TINY, allocation)
+
+
+def test_report_builds_frontier_correlations_and_plots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mpq import report
+
+    monkeypatch.setattr(report, "plt", None)
+    results = tmp_path / "results"
+    results.mkdir()
+    _write_fixtures(results)
+    output = tmp_path / "out"
+    summary = report.generate_report(results, output)
+
+    frontier = [point["method"] for point in summary["pareto"]["frontier"]]
+    assert frontier == ["uniform_rtn_2_4", "exact", "llama_cpp_Q4_K_M", "uniform_rtn_16_16"]
+    assert "greedy" not in frontier
+    held_out = summary["additivity"]["held-out"]["predicted_sum_vs_measured_kl"]
+    calibration = summary["additivity"]["calibration"]["predicted_sum_vs_measured_kl"]
+    assert held_out["pearson"] == pytest.approx(1.0)
+    assert held_out["spearman"] == pytest.approx(1.0)
+    assert calibration["pearson"] == pytest.approx(-1.0)
+    assert calibration["spearman"] == pytest.approx(-1.0)
+    assert summary["floor"]["method"] == "uniform_rtn_16_16"
+    assert summary["damage"]["largest_unit_damage"]["name"] == "model.layers.0.mlp.gate_proj.weight"
+    assert summary["uniform_unspent"] == [
+        {"method": "uniform", "budget": 2000, "file_nbytes": 1500, "unspent_bytes": 500}
+    ]
+    assert summary["ignored"] == ["noise.json"]
+    assert "baselines.json" in summary["inputs"]
+
+    markdown = (output / "REPORT.md").read_text(encoding="utf-8")
+    for heading in (
+        "# Allocation report",
+        "## Pareto",
+        "## Additivity",
+        "## Heatmap",
+        "## Unit damage",
+        "## Uniform bytes left unspent",
+    ):
+        assert heading in markdown
+    assert "WikiText-2" in markdown
+    assert "Pearson" in markdown
+    assert "Spearman" in markdown
+    assert "model.layers.0.mlp.gate_proj.weight" in markdown
+    assert "500" in markdown
+    assert "greedy" in markdown
+
+    pareto = (output / "pareto.svg").read_text(encoding="utf-8")
+    assert pareto.startswith("<?xml")
+    for series in ("exact", "greedy", "uniform", "kquant", "floor"):
+        assert f'data-series="{series}"' in pareto
+    heatmap = (output / "heatmap.svg").read_text(encoding="utf-8")
+    assert 'data-method="exact" data-bits="4"' in heatmap
+    assert 'data-method="greedy" data-bits="2"' in heatmap
+    assert "Embedding" in heatmap
+    assert "q_proj" in heatmap
+    additivity = (output / "additivity.svg").read_text(encoding="utf-8")
+    assert 'data-split="held-out"' in additivity
+    assert 'data-split="calibration"' in additivity
+
+    for name in ("pareto.png", "heatmap.png", "additivity.png"):
+        png = (output / name).read_bytes()
+        assert png.startswith(b"\x89PNG\r\n\x1a\n")
+        assert b"IHDR" in png
+        width, height = _png_size(png)
+        assert width > 0 and height > 0
+
+    again = report.generate_report(results, output)
+    assert again == summary
+    assert (output / "REPORT.md").read_text(encoding="utf-8") == markdown
+
+
+def test_unrecognized_json_does_not_stop_the_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mpq import report
+
+    monkeypatch.setattr(report, "plt", None)
+    results = tmp_path / "results"
+    results.mkdir()
+    (results / "unit1_loader_verification.json").write_text(
+        json.dumps({"evidence": "live", "reference": {"numel": 1}}),
+        encoding="utf-8",
+    )
+    output = tmp_path / "out"
+    summary = report.generate_report(results, output)
+    assert summary["inputs"] == []
+    assert summary["ignored"] == ["unit1_loader_verification.json"]
+    assert summary["pareto"]["frontier"] == []
+    text = (output / "REPORT.md").read_text(encoding="utf-8")
+    assert "WikiText-2" in text
+    assert (output / "pareto.svg").read_text(encoding="utf-8").startswith("<?xml")
+    assert (output / "pareto.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_matplotlib_backend_is_agg_when_it_is_installed() -> None:
+    from mpq import report
+
+    try:
+        import matplotlib
+    except ImportError:
+        assert report.plt is None
+        return
+    assert report.plt is not None
+    assert matplotlib.get_backend().lower() == "agg"
+
+
+def _png_size(payload: bytes) -> tuple[int, int]:
+    assert payload[12:16] == b"IHDR"
+    width = int.from_bytes(payload[16:20], "big")
+    height = int.from_bytes(payload[20:24], "big")
+    return width, height
+
+
+def _load_baselines():
+    spec = importlib.util.spec_from_file_location("run_baselines", BASELINES_SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _allocation(decoder_bits: int, embedding_bits: int) -> dict[str, int]:
+    bits = {"model.embed_tokens.weight": embedding_bits}
+    for layer in (0, 1):
+        for projection in PROJECTION_ORDER:
+            bits[f"model.layers.{layer}.{projection}.weight"] = decoder_bits
+    return bits
+
+
+def _record(method: str, file_nbytes: int, ppl: float) -> dict[str, object]:
+    tokens = 255
+    return {
+        "method": method,
+        "file_nbytes": file_nbytes,
+        "bits_per_param_effective": file_nbytes * 8 / 494_032_768,
+        "wikitext2_ppl": ppl,
+        "nll": math.log(ppl) * tokens,
+        "tokens": tokens,
+        "notes": "synthetic",
+    }
+
+
+def _write_fixtures(results: Path) -> None:
+    baselines = {
+        "records": [
+            _record("uniform_rtn_2_4", 80, 11.0),
+            _record("uniform_rtn_16_16", 500, 7.0),
+            _record("llama_cpp_Q4_K_M", 200, 9.0),
+        ]
+    }
+    sweep = {
+        "points": [
+            {
+                "method": "exact",
+                "budget": 1000,
+                "file_nbytes": 100,
+                "wikitext2_ppl": 10.0,
+                "damage": 0.2,
+                "sum_unit_damage": 0.18,
+                "allocation": _allocation(4, 8),
+            },
+            {
+                "method": "greedy",
+                "budget": 1000,
+                "file_nbytes": 100,
+                "wikitext2_ppl": 12.0,
+                "damage": 0.4,
+                "sum_unit_damage": 0.3,
+                "allocation": _allocation(2, 4),
+            },
+            {
+                "method": "uniform",
+                "budget": 2000,
+                "file_nbytes": 1500,
+                "unspent_bytes": 500,
+                "wikitext2_ppl": 30.0,
+                "damage": 0.9,
+                "sum_unit_damage": 0.8,
+                "allocation": _allocation(2, 4),
+            },
+        ]
+    }
+    additivity = {
+        "rows": [
+            {"split": "held-out", "predicted_sum": 1.0, "measured_kl": 1.0, "measured_ppl": 10.0},
+            {"split": "held-out", "predicted_sum": 2.0, "measured_kl": 2.0, "measured_ppl": 20.0},
+            {"split": "held-out", "predicted_sum": 3.0, "measured_kl": 3.0, "measured_ppl": 30.0},
+            {"split": "calibration", "predicted_sum": 1.0, "measured_kl": 3.0, "measured_ppl": 30.0},
+            {"split": "calibration", "predicted_sum": 2.0, "measured_kl": 2.0, "measured_ppl": 20.0},
+            {"split": "calibration", "predicted_sum": 3.0, "measured_kl": 1.0, "measured_ppl": 10.0},
+        ]
+    }
+    damage = {
+        "rows": [
+            {
+                "name": "model.layers.0.mlp.gate_proj.weight",
+                "bits": 2,
+                "unit_damage": 0.5,
+                "layer_output_error": 3.0,
+            },
+            {"name": "model.layers.1.self_attn.q_proj.weight", "bits": 2, "unit_damage": 0.1},
+        ]
+    }
+    (results / "baselines.json").write_text(json.dumps(baselines), encoding="utf-8")
+    (results / "sweep.json").write_text(json.dumps(sweep), encoding="utf-8")
+    (results / "additivity.json").write_text(json.dumps(additivity), encoding="utf-8")
+    (results / "damage.json").write_text(json.dumps(damage), encoding="utf-8")
+    (results / "noise.json").write_text(
+        json.dumps({"evidence": "not a measurement", "reference": {"numel": 1}}),
+        encoding="utf-8",
+    )
