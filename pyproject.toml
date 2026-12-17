@@ -3,7 +3,13 @@ name = "mpq"
 version = "0.0.1"
 description = "Mixed-precision bit allocation for a small language model."
 requires-python = ">=3.12"
-dependencies = ["numpy==2.5.5"]
+dependencies = [
+    "numpy==2.5.5",
+    "torch==2.16.0",
+    "transformers==5.27.1",
+    "datasets==5.2.0",
+    "huggingface_hub==2.8.0",
+]
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0"]
@@ -14,3 +20,6 @@ include = ["mpq*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "live: downloads the released checkpoint and the calibration corpora",
+]

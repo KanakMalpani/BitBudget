@@ -19,7 +19,8 @@ The big numbers are the Budget, the whole file, drawn to scale. The smaller figu
 1-bit is a sign. A zero weight takes the positive sign.
 
 ```bash
+pip install -e ".[dev]"
 python -m pytest
 ```
 
-Fifty-four tests. The words are in [GLOSSARY.md](GLOSSARY.md). The reasons are in [docs/adr](docs/adr).
+Seventy-seven tests. Five download the released checkpoint, the first C4 English train shard, and WikiText-2 test. The words are in [GLOSSARY.md](GLOSSARY.md). The reasons are in [docs/adr](docs/adr).
