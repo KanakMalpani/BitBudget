@@ -1,15 +1,13 @@
 """Ten Budgets from the 2-bit file to the 8-bit file, plus the fp16 floor.
 
-The sweep asks `mpq.search` for the exact Allocation, the greedy Allocation,
-and the uniform baseline when that module is installed. Until then, each
-Budget still gets the uniform baseline, which leaves bytes the next shared
-width does not fit unspent. Every Allocation is written as an MPQ1 file
+The sweep scores exact, greedy and uniform Allocations at every Budget
+and one all-fp16 file outside the sweep. Every Allocation is written as an MPQ1 file
 whose `st_size` is `file_nbytes`, then scored with calibration KL, held-out KL
 (Damage), and WikiText-2 perplexity.
 """
 
+import hashlib
 import json
-from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +15,7 @@ import torch
 from torch import nn
 
 from mpq.damage import (
+    calibration_identity,
     damage_map,
     inference_dtype,
     predicted_kl,
@@ -25,22 +24,12 @@ from mpq.damage import (
     score_allocation,
     write_json,
 )
+from mpq.load import sha256_tokens
+from mpq.search import exact_allocation, greedy_allocation, uniform_baseline
 from mpq.serialize import file_nbytes, write_file
 from mpq.spec import Allocation, ModelSpec, uniform_allocation
 
-if find_spec("mpq.search") is None:
-    _search = None
-else:
-    from mpq import search as _search
-
 SWEEP_POINTS = 10
-_UNIFORM_RUNGS = (
-    (1, 4),
-    (2, 4),
-    (4, 4),
-    (8, 8),
-    (16, 16),
-)
 
 
 def evenly_spaced_budgets(low: int, high: int, count: int = SWEEP_POINTS) -> list[int]:
@@ -95,16 +84,25 @@ def run_sweep(
         model.to(resolved)
     model.eval()
     compute_dtype = inference_dtype(resolved)
-    arrays = reference_arrays(model, spec)
-    done = _load_points(output_path, spec, budgets, floor)
+    inputs = {
+        "calibration": calibration_identity(calibration_ids),
+        "held_out_sha256": sha256_tokens(held_out_ids.detach().cpu().numpy()),
+        "context_length": context_length,
+        "compute_dtype": str(compute_dtype),
+        "damage_sha256": hashlib.sha256(json.dumps(damage, sort_keys=True).encode()).hexdigest(),
+    }
+    done = _load_points(output_path, spec, budgets, floor, inputs)
+    arrays = None
     points: list[dict[str, Any]] = []
     for budget, kind, index in plan:
         previous = done.get(index)
-        if previous is not None and _point_ready(previous):
+        if previous is not None and _point_ready(previous, spec, file_dir, index, kind, budget):
             points.append(previous)
             continue
         if stop_after is not None and len(points) >= stop_after:
-            return _store(output_path, spec, budgets, floor, points, complete=False)
+            return _store(output_path, spec, budgets, floor, points, inputs, complete=False)
+        if arrays is None:
+            arrays = reference_arrays(model, spec)
         point = _score_point(
             model,
             spec,
@@ -124,8 +122,8 @@ def run_sweep(
         points.append(point)
         release_memory(resolved)
         if len(points) < len(plan):
-            _store(output_path, spec, budgets, floor, points, complete=False)
-    return _store(output_path, spec, budgets, floor, points, complete=True)
+            _store(output_path, spec, budgets, floor, points, inputs, complete=False)
+    return _store(output_path, spec, budgets, floor, points, inputs, complete=True)
 
 
 def _score_point(
@@ -181,34 +179,14 @@ def _methods(
     damage: dict[str, dict[int, float]],
     kind: str,
 ) -> list[tuple[str, Allocation, int | None, int | None]]:
-    chosen: list[tuple[str, Allocation, int | None, int | None]] = []
-    if _search is not None:
-        exact = _search.exact_allocation(spec, budget, damage)
-        greedy = _search.greedy_allocation(spec, budget, damage)
-        chosen.append(("exact", exact.allocation, None, None))
-        chosen.append(("greedy", greedy.allocation, None, None))
-        if kind != "fp16_floor":
-            baseline = _search.uniform_baseline(spec, budget)
-            chosen.append(("uniform", baseline.allocation, baseline.decoder_bits, baseline.embedding_bits))
     if kind == "fp16_floor":
-        chosen.append(("uniform", uniform_allocation(spec, 16, 16), 16, 16))
-    elif _search is None:
-        allocation, decoder_bits, embedding_bits = _uniform_fallback(spec, budget)
-        chosen.append(("uniform", allocation, decoder_bits, embedding_bits))
-    return chosen
-
-
-def _uniform_fallback(spec: ModelSpec, budget: int) -> tuple[Allocation, int, int]:
-    """Highest shared decoder width that fits. Leftover bytes stay unspent."""
-
-    fitted: tuple[Allocation, int, int] | None = None
-    for decoder_bits, embedding_bits in _UNIFORM_RUNGS:
-        allocation = uniform_allocation(spec, decoder_bits, embedding_bits)
-        if file_nbytes(spec, allocation) <= budget:
-            fitted = (allocation, decoder_bits, embedding_bits)
-    if fitted is None:
-        raise ValueError("no uniform Allocation fits the Budget")
-    return fitted
+        return [("uniform", uniform_allocation(spec, 16, 16), 16, 16)]
+    baseline = uniform_baseline(spec, budget)
+    return [
+        ("exact", exact_allocation(spec, budget, damage).allocation, None, None),
+        ("greedy", greedy_allocation(spec, budget, damage).allocation, None, None),
+        ("uniform", baseline.allocation, baseline.decoder_bits, baseline.embedding_bits),
+    ]
 
 
 def _write_and_score(
@@ -263,18 +241,29 @@ def _write_and_score(
     }
 
 
-def _point_ready(point: dict[str, Any]) -> bool:
-    uniform = point.get("uniform")
-    if not isinstance(uniform, dict):
+def _point_ready(
+    point: dict[str, Any], spec: ModelSpec, file_dir: Path, index: int, kind: str, budget: int,
+) -> bool:
+    if point.get("budget") != budget or point.get("kind") != kind:
         return False
-    if "held_out_kl" not in uniform or "damage" not in uniform:
-        return False
-    path = Path(uniform["path"])
-    if not path.is_file():
-        return False
-    if _search is None:
-        return True
-    return point.get("exact") is not None and point.get("greedy") is not None
+    methods = ("uniform",) if kind == "fp16_floor" else ("exact", "greedy", "uniform")
+    for method in methods:
+        row = point.get(method)
+        if not isinstance(row, dict):
+            return False
+        if any(row.get(key) is None for key in ("calibration_kl", "held_out_kl", "damage", "perplexity", "predicted_kl")):
+            return False
+        path = file_dir / f"{kind}-{index:02d}-{method}.mpq"
+        if row.get("path") != str(path) or not path.is_file():
+            return False
+        try:
+            allocation = Allocation({item["name"]: item["bits"] for item in row["bits"]})
+            size = file_nbytes(spec, allocation)
+        except (KeyError, ValueError, TypeError):
+            return False
+        if size > budget or not (size == row.get("file_bytes") == row.get("st_size") == path.stat().st_size):
+            return False
+    return True
 
 
 def _load_points(
@@ -282,6 +271,7 @@ def _load_points(
     spec: ModelSpec,
     budgets: list[int],
     floor: int,
+    inputs: dict[str, Any],
 ) -> dict[int, dict[str, Any]]:
     if not path.is_file():
         return {}
@@ -292,6 +282,8 @@ def _load_points(
         raise ValueError(f"checkpoint model is {document.get('model')}, expected {spec.name}")
     if document.get("budgets") != budgets or document.get("fp16_floor_bytes") != floor:
         raise ValueError("checkpoint Budgets do not match this sweep")
+    if document.get("inputs") != inputs:
+        raise ValueError("checkpoint inputs do not match this sweep. Use --fresh to start over.")
     return {int(point["index"]): point for point in document.get("points", [])}
 
 
@@ -301,6 +293,7 @@ def _store(
     budgets: list[int],
     floor: int,
     points: list[dict[str, Any]],
+    inputs: dict[str, Any],
     *,
     complete: bool,
 ) -> dict[str, Any]:
@@ -309,7 +302,8 @@ def _store(
         "kind": "sweep",
         "complete": complete,
         "model": spec.name,
-        "search": "mpq.search" if _search is not None else "unavailable",
+        "search": "mpq.search",
+        "inputs": inputs,
         "budgets": budgets,
         "fp16_floor_bytes": floor,
         "points": points,

@@ -1,0 +1,131 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns='http://www.w3.org/2000/svg' width='960' height='560' viewBox='0 0 960 560'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='480' y='28' text-anchor='middle' font-family='sans-serif' font-size='16'>Predicted Unit-damage sum vs measured KL</text>
+<g font-family='sans-serif' font-size='11' fill='#334155'>
+<circle cx='366.0' cy='50' r='5' fill='#b85c38'/>
+<text x='376.0' y='54'>calibration</text>
+<circle cx='480.0' cy='50' r='5' fill='#1f4e79'/>
+<text x='490.0' y='54'>held-out</text>
+<path d='M100 490H900 M100 80V490' stroke='#e2e8f0'/>
+<text x='100' y='510' text-anchor='middle'>2.1796</text>
+<text x='90' y='494' text-anchor='end'>6.473</text>
+<path d='M100 408H900 M260 80V490' stroke='#e2e8f0'/>
+<text x='260' y='510' text-anchor='middle'>5.293</text>
+<text x='90' y='412' text-anchor='end'>8.171</text>
+<path d='M100 326H900 M420 80V490' stroke='#e2e8f0'/>
+<text x='420' y='510' text-anchor='middle'>8.4063</text>
+<text x='90' y='330' text-anchor='end'>9.869</text>
+<path d='M100 244H900 M580 80V490' stroke='#e2e8f0'/>
+<text x='580' y='510' text-anchor='middle'>11.52</text>
+<text x='90' y='248' text-anchor='end'>11.57</text>
+<path d='M100 162H900 M740 80V490' stroke='#e2e8f0'/>
+<text x='740' y='510' text-anchor='middle'>14.633</text>
+<text x='90' y='166' text-anchor='end'>13.27</text>
+<path d='M100 80H900 M900 80V490' stroke='#e2e8f0'/>
+<text x='900' y='510' text-anchor='middle'>17.746</text>
+<text x='90' y='84' text-anchor='end'>14.96</text>
+<path d='M100 80V490H900' fill='none' stroke='#475569'/></g>
+<text x='480' y='548' text-anchor='middle' font-family='sans-serif'>Sum of Unit damages</text>
+<text transform='translate(18 285) rotate(-90)' text-anchor='middle' font-family='sans-serif'>Measured KL</text>
+<circle data-split="calibration" cx="655.05" cy='242.63' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="655.05" cy='232.63' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="774.48" cy='101.20' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="774.48" cy='106.65' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="562.54" cy='247.61' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="562.54" cy='246.81' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="797.74" cy='189.78' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="797.74" cy='192.71' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="658.72" cy='253.08' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="658.72" cy='254.70' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="429.03" cy='273.73' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="429.03" cy='268.56' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="628.33" cy='300.17' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="628.33" cy='293.28' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="345.08" cy='380.85' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="345.08" cy='376.04' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="807.14" cy='252.33' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="807.14" cy='236.64' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="655.91" cy='332.97' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="655.91" cy='328.81' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="750.75" cy='115.66' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="750.75" cy='98.64' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="681.74" cy='130.15' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="681.74" cy='140.38' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="863.64" cy='164.77' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="863.64" cy='146.56' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="426.29" cy='280.42' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="426.29" cy='204.25' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="280.45" cy='317.12' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="280.45" cy='316.46' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="419.68" cy='363.85' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="419.68" cy='331.72' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="402.56" cy='252.36' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="402.56" cy='234.75' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="474.22" cy='318.39' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="474.22" cy='325.78' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="484.88" cy='358.45' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="484.88" cy='366.07' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="432.62" cy='288.33' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="432.62" cy='268.67' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="384.59" cy='385.28' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="384.59" cy='342.21' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="232.70" cy='338.43' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="232.70" cy='341.39' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="514.05" cy='322.07' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="514.05" cy='321.90' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="556.00" cy='346.70' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="556.00" cy='324.56' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="379.08" cy='381.45' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="379.08" cy='364.68' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="318.95" cy='256.29' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="318.95" cy='239.58' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="273.32" cy='242.15' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="273.32" cy='218.60' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="452.97" cy='191.68' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="452.97" cy='154.83' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="275.62" cy='381.22' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="275.62" cy='361.16' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="385.16" cy='376.28' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="385.16" cy='374.61' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="532.41" cy='291.87' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="532.41" cy='290.31' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="199.68" cy='471.36' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="199.68" cy='455.28' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="359.43" cy='277.29' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="359.43" cy='239.13' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="252.04" cy='332.62' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="252.04" cy='352.12' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="165.56" cy='343.97' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="165.56" cy='355.73' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="234.13" cy='323.21' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="234.13" cy='312.88' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="324.94" cy='137.85' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="324.94" cy='115.20' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="463.53" cy='268.93' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="463.53" cy='275.15' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="467.25" cy='250.71' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="467.25" cy='240.84' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="261.58" cy='351.08' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="261.58" cy='321.38' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="189.74" cy='401.23' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="189.74" cy='387.04' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="252.31" cy='451.05' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="252.31" cy='430.53' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="345.55" cy='356.66' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="345.55" cy='338.57' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="288.16" cy='343.21' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="288.16" cy='346.53' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="223.15" cy='303.38' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="223.15" cy='313.36' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="266.41" cy='444.02' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="266.41" cy='422.86' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="270.81" cy='365.89' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="270.81" cy='354.85' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="182.97" cy='332.89' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="182.97" cy='319.87' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="336.49" cy='354.51' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="336.49" cy='341.76' r='5' fill='#1f4e79'/>
+<circle data-split="calibration" cx="136.36" cy='427.24' r='5' fill='#b85c38'/>
+<circle data-split="held-out" cx="136.36" cy='394.70' r='5' fill='#1f4e79'/>
+</svg>

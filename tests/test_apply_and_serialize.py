@@ -352,7 +352,10 @@ def test_qwen_file_on_disk_equals_file_nbytes(
         with path.open("rb") as handle:
             handle.seek(expected // 2)
             assert handle.read(16) == b"\x00" * 16
-        assert path.stat().st_blocks * 512 < expected // 10
+        # Windows exposes the logical size but no POSIX block count.
+        stat = path.stat()
+        if hasattr(stat, "st_blocks"):
+            assert stat.st_blocks * 512 < expected // 10
 
 
 def test_qwen_mixed_allocation_on_disk_equals_file_nbytes(tmp_path: Path) -> None:

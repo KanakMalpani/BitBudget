@@ -8,6 +8,7 @@ import json
 import math
 from pathlib import Path
 
+import pytest
 import torch
 from torch import nn
 
@@ -19,7 +20,9 @@ from mpq.damage import (
     measure_damage_tables,
     round_to_nearest_weight,
     run_additivity,
+    score_allocation,
 )
+from mpq.report import generate_report, load_results, sweep_budgets
 from mpq.quantize import dequantize_weight, quantize_weight
 from mpq.serialize import file_nbytes
 from mpq.spec import QWEN_0_5B, Allocation, ModelSpec, Unit, uniform_allocation
@@ -242,6 +245,44 @@ def test_checkpoint_resume_writes_bit_exact_tables(tmp_path: Path) -> None:
     document = json.loads(partial.read_text(encoding="utf-8"))
     assert document["complete"] is True
     assert len(document["units"]) == len(TINY.units())
+    with pytest.raises(ValueError, match="calibration"):
+        measure_damage_tables(_model(), TINY, _ids().flip(0), checkpoint_path=partial, device=torch.device("cpu"))
+
+
+def test_fp16_is_measured_when_the_cast_changes_the_reference() -> None:
+    model = _model()
+    weight = model.model.embed_tokens.weight
+    weight.mul_(0.025)
+    original = weight.clone()
+    reference = model(_ids())
+    weight.copy_(original.half().float())
+    expected = mean_token_kl(reference, model(_ids()))
+    weight.copy_(original)
+    assert expected > 0
+    tables = measure_damage_tables(model, TINY, _ids(), stop_after=1, device=torch.device("cpu"))
+    fp16 = tables["units"][0]["widths"][-1]
+    assert fp16["bits"] == 16
+    assert fp16["kl"] == pytest.approx(expected)
+    assert torch.equal(weight, original)
+
+
+def test_held_out_damage_and_perplexity_use_the_baseline_window() -> None:
+    model = _model()
+    ids = _ids()
+    reference = model(ids)
+    allocation = uniform_allocation(TINY, 2, 4)
+    _, ppl, damage = score_allocation(
+        model, TINY, allocation, ids, ids.flatten(), batch_size=2, context_length=8,
+        device=torch.device("cpu"), compute_dtype=torch.float32,
+    )
+    assert torch.equal(model(ids), reference)
+    for unit in TINY.units():
+        weight = model.get_parameter(unit.name)
+        weight.copy_(torch.from_numpy(round_to_nearest_weight(unit, weight.numpy(), allocation.bit_width(unit))))
+    logits = model(ids)[:, 4:7]
+    assert damage == pytest.approx(mean_token_kl(reference[:, 4:7], logits))
+    nll = nn.functional.cross_entropy(logits.reshape(-1, TINY.vocab), ids[:, 5:].reshape(-1), reduction="sum")
+    assert math.log(ppl) == pytest.approx(float(nll) / 6)
 
 
 def test_layer_output_proxy_matches_direct_forward_mse() -> None:
@@ -340,6 +381,7 @@ def test_inference_dtype_is_fp16_on_t4_and_p100() -> None:
 
 def test_qwen_sweep_is_ten_budgets_plus_the_fp16_floor() -> None:
     budgets, floor = spec_budgets(QWEN_0_5B)
+    assert list(sweep_budgets()) == budgets
     assert budgets == QWEN_BUDGETS
     assert floor == QWEN_FP16_FLOOR
     assert budgets[0] == file_nbytes(QWEN_0_5B, uniform_allocation(QWEN_0_5B, 2, 4))
@@ -402,3 +444,37 @@ def test_sweep_runner_writes_valid_sweep_json(tmp_path: Path) -> None:
             assert set(bits.values()) == {16}
             assert uniform["held_out_kl"] == 0.0
             assert uniform["damage"] == 0.0
+            assert point["exact"] is point["greedy"] is None
+
+    # Feed the actual output of all three runners to the reporting layer.
+    (tmp_path / "tables.json").write_text(json.dumps(tables), encoding="utf-8")
+    draws = run_additivity(
+        _model(), TINY, tables, _ids(), budgets=budgets, n=4, held_out_ids=held_out,
+        perplexity_ids=held_out, context_length=8, device=torch.device("cpu"),
+        output_path=tmp_path / "additivity.json",
+    )
+    study = load_results(tmp_path)
+    assert not study.ignored
+    assert len(study.damage) == 38
+    assert study.damage[0].layer_output_error == tables["units"][0]["widths"][0]["squared_error"]
+    assert len(study.points) == 31
+    assert len(study.additivity) == 8
+    assert all((row.measured_ppl is None) == (row.split == "calibration") for row in study.additivity)
+    report = generate_report(tmp_path, tmp_path / "report")
+    assert report["heatmap"]["budgets"] == budgets
+    assert report["heatmap"]["methods"] == ["exact", "greedy", "uniform"]
+    assert len(report["uniform_unspent"]) == len(report["greedy_gap"]) == 10
+    assert report["floor"]["damage"] == 0
+    for split, key in (("calibration", "summary"), ("held-out", "held_out_summary")):
+        group = report["additivity"][split]
+        assert group["n"] == 4
+        assert group["predicted_sum_vs_measured_kl"]["spearman"] == pytest.approx(draws[key]["spearman_rho"])
+
+    damaged = Path(document["points"][0]["exact"]["path"])
+    damaged.write_bytes(b"short")
+    kwargs = dict(output_path=destination, file_dir=file_dir, batch_size=2, context_length=8, device=torch.device("cpu"))
+    resumed = run_sweep(_model(), TINY, tables, _ids(), held_out, **kwargs)
+    assert resumed == document
+    assert damaged.stat().st_size == document["points"][0]["exact"]["file_bytes"]
+    with pytest.raises(ValueError, match="inputs"):
+        run_sweep(_model(), TINY, tables, _ids(), held_out.flip(0), **kwargs)

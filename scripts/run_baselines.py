@@ -10,7 +10,6 @@ import argparse
 import json
 import math
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
@@ -24,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import mpq.serialize as serialize
+from mpq.damage import prediction_start, reference_arrays
 from mpq.load import load_held_out, load_reference
 from mpq.quantize import dequantize_weight, quantize_weight
 from mpq.report import (
@@ -42,12 +41,13 @@ from mpq.report import (
     uniform_method,
     validate_baselines,
 )
-from mpq.serialize import MAGIC, file_nbytes
-from mpq.sizes import weight_payload_nbytes
+from mpq.serialize import file_nbytes, write_file
 from mpq.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
 
 
-def write_serialized_file(path: Path, spec: ModelSpec, allocation: Allocation) -> int:
+def write_serialized_file(
+    path: Path, spec: ModelSpec, allocation: Allocation, arrays: dict[str, np.ndarray] | None = None,
+) -> int:
     """Write the Allocation and return ``Path.stat().st_size``.
 
     A missing weight is zero-filled. That file is the same length as one
@@ -56,11 +56,7 @@ def write_serialized_file(path: Path, spec: ModelSpec, allocation: Allocation) -
 
     expected = file_nbytes(spec, allocation)
     path.parent.mkdir(parents=True, exist_ok=True)
-    writer = getattr(serialize, "write_file", None)
-    if writer is not None:
-        written = int(writer(path, spec, allocation))
-    else:
-        written = _stream_zero_file(path, spec, allocation)
+    written = write_file(path, spec, allocation, arrays)
     size = path.stat().st_size
     if written != expected or size != expected:
         raise RuntimeError(
@@ -164,7 +160,8 @@ def _uniform_record(
     allocation = uniform_allocation(spec, decoder_bits, embedding_bits)
     path = work / f"{method}.mpq"
     try:
-        size = write_serialized_file(path, spec, allocation)
+        arrays = reference_arrays(model, spec) if model is not None and args.keep else None
+        size = write_serialized_file(path, spec, allocation, arrays)
     except (OSError, RuntimeError, ValueError) as exc:
         return baseline_record(method, None, None, None, None, _short(f"{method} file was not written: {exc}"), count)
     finally:
@@ -281,7 +278,7 @@ def score_wikitext(
         n_chunks = min(n_chunks, max_chunks)
     if n_chunks < 1:
         raise ValueError("WikiText-2 test is shorter than one context window")
-    first = context_length // 2
+    first = prediction_start(context_length)
     total = 0.0
     count = 0
     device = next(model.parameters()).device
@@ -322,7 +319,7 @@ def _restore(model: torch.nn.Module, saved: dict[str, torch.Tensor]) -> None:
 
 def _load_reference_text() -> tuple[torch.nn.Module | None, np.ndarray | None, BaseException | None]:
     try:
-        model = load_reference()
+        model = load_reference().float()
         held_out = load_held_out()
     except Exception as exc:
         return None, None, exc
@@ -350,42 +347,6 @@ def _short(text: str) -> str:
     if len(flat) > 400:
         return flat[:400] + "..."
     return flat
-
-
-def _stream_zero_file(path: Path, spec: ModelSpec, allocation: Allocation) -> int:
-    """Stream a zero payload under the serializer's header.
-
-    ``build_file`` holds the whole Budget in memory. The fp16 file is about
-    a gigabyte, so only the header is built and the payload is written as
-    zeros. ``_header_bytes`` is that header.
-    """
-
-    header_bytes = getattr(serialize, "_header_bytes", None)
-    if header_bytes is None:
-        blob = serialize.build_file(spec, allocation)
-        path.write_bytes(blob)
-        return len(blob)
-    header = header_bytes(spec, allocation)
-    written = 0
-    with path.open("wb") as handle:
-        written += handle.write(MAGIC)
-        written += handle.write(struct.pack("<I", len(header)))
-        written += handle.write(header)
-        for unit in spec.units():
-            written += _write_zeros(handle, weight_payload_nbytes(unit, allocation.bit_width(unit)))
-        for tensor in spec.fixed_tensors():
-            written += _write_zeros(handle, tensor.numel * 2)
-    return written
-
-
-def _write_zeros(handle, nbytes: int) -> int:
-    chunk = b"\x00" * (1 << 20)
-    remaining = nbytes
-    while remaining:
-        piece = chunk if remaining >= len(chunk) else chunk[:remaining]
-        handle.write(piece)
-        remaining -= len(piece)
-    return nbytes
 
 
 if __name__ == "__main__":

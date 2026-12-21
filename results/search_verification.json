@@ -1,0 +1,233 @@
+{
+  "checks": [
+    {
+      "assignments_examined": 3978,
+      "budget": 173179536,
+      "file_bytes": 173162725,
+      "objective": 2.7259752493729223,
+      "verified": true
+    },
+    {
+      "assignments_examined": 7767,
+      "budget": 210561458,
+      "file_bytes": 210542186,
+      "objective": 1.4190112547863032,
+      "verified": true
+    },
+    {
+      "assignments_examined": 3748,
+      "budget": 247943380,
+      "file_bytes": 247941298,
+      "objective": 0.6112243802948566,
+      "verified": true
+    },
+    {
+      "assignments_examined": 196,
+      "budget": 285325302,
+      "file_bytes": 285278976,
+      "objective": 0.24719843088471782,
+      "verified": true
+    },
+    {
+      "assignments_examined": 812,
+      "budget": 322707224,
+      "file_bytes": 322667264,
+      "objective": 0.20137670959371412,
+      "verified": true
+    },
+    {
+      "assignments_examined": 22,
+      "budget": 360089145,
+      "file_bytes": 360051721,
+      "objective": 0.1662155247758007,
+      "verified": true
+    },
+    {
+      "assignments_examined": 1284,
+      "budget": 397471067,
+      "file_bytes": 397382665,
+      "objective": 0.12944745100809377,
+      "verified": true
+    },
+    {
+      "assignments_examined": 520,
+      "budget": 434852989,
+      "file_bytes": 434834967,
+      "objective": 0.10449743697038062,
+      "verified": true
+    },
+    {
+      "assignments_examined": 13344,
+      "budget": 472234911,
+      "file_bytes": 472123240,
+      "objective": 0.08492968514959602,
+      "verified": true
+    },
+    {
+      "assignments_examined": 2566834,
+      "budget": 509616833,
+      "file_bytes": 509532855,
+      "objective": 0.06908322418801449,
+      "verified": true
+    }
+  ],
+  "files": [
+    {
+      "file": "results/sweep/sweep-00-exact.mpq",
+      "sha256": "edaea99ba4c41d6c0ba478a30a1aac04837af6bb8709a7a8939db7fa3a13b7d9",
+      "size": 173162725
+    },
+    {
+      "file": "results/sweep/sweep-00-greedy.mpq",
+      "sha256": "91eb87e0c27d900807bb5e2e48f1a961fc4046faf308b1a6cf71fe6a803afbde",
+      "size": 172363492
+    },
+    {
+      "file": "results/sweep/sweep-00-uniform.mpq",
+      "sha256": "33324f3b24ef2d79d2b40559e3fdacb46811c121f5e4476e19685b6d3f0a2fc3",
+      "size": 173179536
+    },
+    {
+      "file": "results/sweep/sweep-01-exact.mpq",
+      "sha256": "ae5bfa615b50f7a8aeb8ed38d4e24e0b7cdb5a517bf83ec152b362d91910dc5a",
+      "size": 210542186
+    },
+    {
+      "file": "results/sweep/sweep-01-greedy.mpq",
+      "sha256": "743b78449c8b71647ae651c343c072b04ee6ce749cf3d8c4cf198802b69a36cc",
+      "size": 210232041
+    },
+    {
+      "file": "results/sweep/sweep-01-uniform.mpq",
+      "sha256": "33324f3b24ef2d79d2b40559e3fdacb46811c121f5e4476e19685b6d3f0a2fc3",
+      "size": 173179536
+    },
+    {
+      "file": "results/sweep/sweep-02-exact.mpq",
+      "sha256": "96462ed8183bf3659ca231073377cf88c171c33cfa28d5ca105d5b19e0519004",
+      "size": 247941298
+    },
+    {
+      "file": "results/sweep/sweep-02-greedy.mpq",
+      "sha256": "7ea7226cdd4448b970fb0248e9c820ce361387169ee407a98eff44b6a3b42b8b",
+      "size": 247912625
+    },
+    {
+      "file": "results/sweep/sweep-02-uniform.mpq",
+      "sha256": "33324f3b24ef2d79d2b40559e3fdacb46811c121f5e4476e19685b6d3f0a2fc3",
+      "size": 173179536
+    },
+    {
+      "file": "results/sweep/sweep-03-exact.mpq",
+      "sha256": "5faab961cf24d1b4d50f5ba16dd07eddf31c7672a4d4cd8c434342d8b07e097f",
+      "size": 285278976
+    },
+    {
+      "file": "results/sweep/sweep-03-greedy.mpq",
+      "sha256": "99522ec8352e13fd4061528eb0e6354ad687158d6f0a38d863ca9287c7147c39",
+      "size": 285168122
+    },
+    {
+      "file": "results/sweep/sweep-03-uniform.mpq",
+      "sha256": "eddc6a1f5b3c8922ea0c6f2114706b407e6f92e0dd3b8185e8b916c9d66ac8a3",
+      "size": 262636176
+    },
+    {
+      "file": "results/sweep/sweep-04-exact.mpq",
+      "sha256": "483f3f47b60e87bd033145e7f6d894847114271909743d09b1b0cbc43d696564",
+      "size": 322667264
+    },
+    {
+      "file": "results/sweep/sweep-04-greedy.mpq",
+      "sha256": "1e5196481ca29ed87ac0e46d6d84ab0582d492da00cd7e59cd0aa1a986aa9c75",
+      "size": 306893832
+    },
+    {
+      "file": "results/sweep/sweep-04-uniform.mpq",
+      "sha256": "eddc6a1f5b3c8922ea0c6f2114706b407e6f92e0dd3b8185e8b916c9d66ac8a3",
+      "size": 262636176
+    },
+    {
+      "file": "results/sweep/sweep-05-exact.mpq",
+      "sha256": "c825f0734ad629216e5776985ae3cd0519812ffa9b26371f57901665eec6df12",
+      "size": 360051721
+    },
+    {
+      "file": "results/sweep/sweep-05-greedy.mpq",
+      "sha256": "1e5196481ca29ed87ac0e46d6d84ab0582d492da00cd7e59cd0aa1a986aa9c75",
+      "size": 306893832
+    },
+    {
+      "file": "results/sweep/sweep-05-uniform.mpq",
+      "sha256": "eddc6a1f5b3c8922ea0c6f2114706b407e6f92e0dd3b8185e8b916c9d66ac8a3",
+      "size": 262636176
+    },
+    {
+      "file": "results/sweep/sweep-06-exact.mpq",
+      "sha256": "d37af0279d64b4fe86428d20014a34553f4e9953429528d8b022a54dc50492e6",
+      "size": 397382665
+    },
+    {
+      "file": "results/sweep/sweep-06-greedy.mpq",
+      "sha256": "27c2f5ed482f99f65957959de21d2c6c5e55b20262a8d3b976562269c7dc897a",
+      "size": 397185296
+    },
+    {
+      "file": "results/sweep/sweep-06-uniform.mpq",
+      "sha256": "eddc6a1f5b3c8922ea0c6f2114706b407e6f92e0dd3b8185e8b916c9d66ac8a3",
+      "size": 262636176
+    },
+    {
+      "file": "results/sweep/sweep-07-exact.mpq",
+      "sha256": "2801c71425d7c1ecd8debb16f85c2690c1b9d507cdbceab250a6196796ee8458",
+      "size": 434834967
+    },
+    {
+      "file": "results/sweep/sweep-07-greedy.mpq",
+      "sha256": "277fd653a75903e35ecebc178421b4909ad92a1781a264b3f7e34854b9427935",
+      "size": 434790963
+    },
+    {
+      "file": "results/sweep/sweep-07-uniform.mpq",
+      "sha256": "eddc6a1f5b3c8922ea0c6f2114706b407e6f92e0dd3b8185e8b916c9d66ac8a3",
+      "size": 262636176
+    },
+    {
+      "file": "results/sweep/sweep-08-exact.mpq",
+      "sha256": "6ee36e01d0ebbc88fe7c2999cbcd7219967bf0dc7a38b59e4903afe100a44ca2",
+      "size": 472123240
+    },
+    {
+      "file": "results/sweep/sweep-08-greedy.mpq",
+      "sha256": "7f672a82df2682a2e9c89f18108d2943842e6d79acd9fbacb44253de2bbd8c38",
+      "size": 470568284
+    },
+    {
+      "file": "results/sweep/sweep-08-uniform.mpq",
+      "sha256": "eddc6a1f5b3c8922ea0c6f2114706b407e6f92e0dd3b8185e8b916c9d66ac8a3",
+      "size": 262636176
+    },
+    {
+      "file": "results/sweep/sweep-09-exact.mpq",
+      "sha256": "0198d1bdaef54fd3f646adc835c7929366400297604587e89cceb68de117125d",
+      "size": 509532855
+    },
+    {
+      "file": "results/sweep/sweep-09-greedy.mpq",
+      "sha256": "1d1feffec6e8502ea8e95a8823cc6a13749d474c9e9133061335c95c43f4d4ad",
+      "size": 507601830
+    },
+    {
+      "file": "results/sweep/sweep-09-uniform.mpq",
+      "sha256": "e3836d5d8e11474a22783abef3988bde804e464e86c53e513534b119bff43928",
+      "size": 509616833
+    },
+    {
+      "file": "results/sweep/fp16_floor-10-uniform.mpq",
+      "sha256": "341f3b2881336f4ae592f618e5ccac9c088ab29b94eddba2cc9c69798e14da53",
+      "size": 988099859
+    }
+  ],
+  "method": "Integer lower bounds and enumeration of all competitive assignments",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct"
+}

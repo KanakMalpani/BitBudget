@@ -12,6 +12,7 @@ Unit one shared width and leaves leftover bytes unspent.
 """
 
 import functools
+import itertools
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -26,7 +27,6 @@ from mpq.spec import Allocation, ModelSpec, Unit, uniform_allocation
 # coefficient well inside the range where a difference of one rank is exact.
 _LEX_BASE = 5
 _LEX_CHUNK = 6
-_DAMAGE_TOLERANCE = 1e-6
 _UNIFORM_RUNGS = (
     (1, 4),
     (2, 4),
@@ -70,6 +70,97 @@ class _Problem:
         return self.budget - self.base
 
 
+def _competitive_widths(problem: _Problem) -> set[tuple[str, int]]:
+    """Remove only choices proved worse than a feasible incumbent.
+
+    Fix the large tied Embedding in turn. For any nonnegative byte price p,
+    sum(min(damage + p * bytes)) - p * limit is a lower bound. Forcing a
+    width increases this bound by its excess over its own row minimum.
+    CBC still solves all surviving choices, including every possible tie.
+    """
+    embedding, *rest = problem.spec.units()
+    units = [u.name for u in rest]
+    extra, damage = problem.extra, problem.damage
+    best = math.inf
+    bounds = []
+    for bit in embedding.allowed_bits():
+        limit = problem.limit - extra[embedding.name][bit]
+        if limit < 0:
+            continue
+        base = damage[embedding.name][bit]
+        low, high = 0.0, 1.0
+        # Find the price at which the cheapest penalized assignment fits.
+        for _ in range(72):
+            price = (low + high) / 2
+            picks = {
+                u: min(damage[u], key=lambda b: damage[u][b] + price * extra[u][b])
+                for u in units
+            }
+            used = sum(extra[u][b] for u, b in picks.items())
+            if used > limit:
+                low = price
+            else:
+                high = price
+        price = high
+        picks = {
+            u: min(damage[u], key=lambda b: damage[u][b] + price * extra[u][b])
+            for u in units
+        }
+        slack = limit - sum(extra[u][b] for u, b in picks.items())
+        objective = base + math.fsum(damage[u][b] for u, b in picks.items())
+        bound = objective - price * slack
+        changes = []
+        for u, selected in picks.items():
+            for b in damage[u]:
+                size = extra[u][b] - extra[u][selected]
+                delta = damage[u][b] - damage[u][selected]
+                changes.append((delta + price * size, u, b, size, delta))
+        bounds.append((bit, bound, changes))
+        if slack >= 0:
+            best = min(best, objective)
+        # A few nearby feasible assignments strengthen the upper bound.
+        # The neighborhood limits affect speed only, never feasibility.
+        moves = sorted(row for row in changes if row[2] != picks[row[1]])[:64]
+        for n in (1, 2, 3):
+            for group in itertools.combinations(moves, n):
+                if sum(row[3] for row in group) > slack or len({row[1] for row in group}) != n:
+                    continue
+                best = min(best, objective + sum(row[4] for row in group))
+    margin = 1e-10 * max(1.0, abs(best))
+    keep = set()
+    for bit, bound, changes in bounds:
+        if bound <= best + margin:
+            keep.add((embedding.name, bit))
+            keep.update((u, b) for cost, u, b, _, _ in changes if bound + cost <= best + margin)
+    return keep
+
+
+def _order_equal_increments(model, problem, units, choice, competitive):
+    """If two upgrades cost the same bytes, prefer the larger damage saving.
+
+    A solution selecting the worse upgrade and leaving the better one at
+    its lower rung can exchange them without affecting its size. For equal
+    savings, upgrade the later Unit to leave the earlier one smaller.
+    """
+    upgrades = {}
+    for index, unit in enumerate(units):
+        name = unit.name
+        widths = [b for b in unit.allowed_bits() if (name, b) in competitive]
+        for low, high in itertools.combinations(widths, 2):
+            size = problem.extra[name][high] - problem.extra[name][low]
+            saving = problem.damage[name][low] - problem.damage[name][high]
+            upgrades.setdefault(size, []).append((saving, index, name, low, high))
+    for group in upgrades.values():
+        # These cuts are optional. Avoid quadratic expansion on flat tables.
+        if len(group) > 48:
+            continue
+        for first, second in itertools.combinations(sorted(group), 2):
+            _, _, left, _, high = first
+            _, _, right, low, _ = second
+            if left != right:
+                model += choice[left, high] + choice[right, low] <= 1
+
+
 def exact_allocation(
     spec: ModelSpec,
     budget: int,
@@ -95,8 +186,14 @@ def exact_allocation(
             pulp.lpSum(choice[unit.name, bits] for bits in unit.allowed_bits()) == 1,
             f"one_{index}",
         )
+    # Unit KL differences can be much smaller than CBC's absolute tolerances.
+    # Subtract the unavoidable part of each row and scale the whole objective
+    # together, preserving the relative cost of changes across Units.
+    minima = {name: min(row.values()) for name, row in problem.damage.items()}
+    span = max(max(row.values()) - minima[name] for name, row in problem.damage.items())
+    scale = 100_000 / span if span else 1.0
     damage_expr = pulp.lpSum(
-        problem.damage[unit.name][bits] * choice[unit.name, bits]
+        (problem.damage[unit.name][bits] - minima[unit.name]) * scale * choice[unit.name, bits]
         for unit in units
         for bits in unit.allowed_bits()
     )
@@ -106,8 +203,14 @@ def exact_allocation(
         for bits in unit.allowed_bits()
     )
     model += size_expr <= problem.limit, "budget"
+    if len(units) >= 40:
+        competitive = _competitive_widths(problem)
+        for key, var in choice.items():
+            if key not in competitive:
+                model += var == 0
+        _order_equal_increments(model, problem, units, choice, competitive)
     model.setObjective(damage_expr)
-    _require_optimal(model.solve(solver))
+    _require_optimal(model.solve(solver), integer_objective=False)
     _snap_choice(units, choice)
     # Later solves reuse this integer point. Finding any other feasible
     # Allocation at the winning damage and file size is a tight knapsack.
@@ -115,7 +218,12 @@ def exact_allocation(
 
     chosen = _read_bits(units, choice)
     best_damage = _sum_damage(problem, chosen)
-    model += damage_expr <= best_damage + _DAMAGE_TOLERANCE, "damage_tie"
+    # Center the constraint at the winning assignment. Its contribution is
+    # exactly zero, so the byte tie-break needs no fixed allowance in KL.
+    model += pulp.lpSum(
+        (problem.damage[u.name][b] - problem.damage[u.name][chosen[u.name]]) * scale * choice[u.name, b]
+        for u in units for b in u.allowed_bits()
+    ) <= 0, "damage_tie"
     model.setObjective(size_expr)
     _require_optimal(model.solve(solver))
     _snap_choice(units, choice)
@@ -134,6 +242,10 @@ def exact_allocation(
             picked = _one_width(unit, choice)
             model += choice[unit.name, picked] == 1, f"fix_{start + offset}"
     chosen = _read_bits(units, choice)
+    if _sum_damage(problem, chosen) > best_damage and not math.isclose(
+        _sum_damage(problem, chosen), best_damage, rel_tol=1e-12
+    ):
+        raise RuntimeError("CBC tie-break increased the minimum Unit damage")
     allocation = Allocation({unit.name: chosen[unit.name] for unit in units})
     return _finish(problem, allocation)
 
@@ -242,7 +354,7 @@ def _cbc() -> pulp.COIN_CMD:
     return solver
 
 
-def _require_optimal(stats: pulp.LpSolveStats) -> None:
+def _require_optimal(stats: pulp.LpSolveStats, *, integer_objective: bool = True) -> None:
     if stats.has_solution and stats.status == pulp.LpSolveStatus.Optimal:
         return
     # CBC reports a zero objective as "optimal within gap tolerance". The bound
@@ -259,7 +371,7 @@ def _require_optimal(stats: pulp.LpSolveStats) -> None:
         # A binary that is 0.9999998 makes a large integer objective miss the
         # proven bound by a fraction. The nearest integer is the incumbent.
         incumbent = round(stats.objective)
-        if abs(stats.objective - incumbent) <= 0.1 and abs(incumbent - stats.best_bound) <= 0.5:
+        if integer_objective and abs(stats.objective - incumbent) <= 0.1 and abs(incumbent - stats.best_bound) <= 0.5:
             return
     raise RuntimeError(f"CBC did not prove an optimal Allocation ({stats.status.name})")
 

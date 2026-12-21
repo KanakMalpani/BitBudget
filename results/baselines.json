@@ -1,0 +1,90 @@
+{
+  "context_length": 512,
+  "dry_run": false,
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "n_parameters": 494032768,
+  "records": [
+    {
+      "bits_per_param_effective": 1.9891703053996612,
+      "file_nbytes": 122839414,
+      "method": "uniform_rtn_1_4",
+      "nll": 2483699.954161167,
+      "notes": "CUDA BF16 compute, 584 complete WikiText-2 chunks at context 512.",
+      "tokens": 148920,
+      "wikitext2_ppl": 17506483.989783097
+    },
+    {
+      "bits_per_param_effective": 2.804340881291502,
+      "file_nbytes": 173179536,
+      "method": "uniform_rtn_2_4",
+      "nll": 1980970.3187575862,
+      "notes": "CUDA BF16 compute, 584 complete WikiText-2 chunks at context 512.",
+      "tokens": 148920,
+      "wikitext2_ppl": 598537.7973158973
+    },
+    {
+      "bits_per_param_effective": 4.252935319464477,
+      "file_nbytes": 262636176,
+      "method": "uniform_rtn_4_4",
+      "nll": 443908.3055651252,
+      "notes": "CUDA BF16 compute, 584 complete WikiText-2 chunks at context 512.",
+      "tokens": 148920,
+      "wikitext2_ppl": 19.704574752849176
+    },
+    {
+      "bits_per_param_effective": 8.252356782941167,
+      "file_nbytes": 509616833,
+      "method": "uniform_rtn_8_8",
+      "nll": 405252.2188835967,
+      "notes": "CUDA BF16 compute, 584 complete WikiText-2 chunks at context 512.",
+      "tokens": 148920,
+      "wikitext2_ppl": 15.199683976366167
+    },
+    {
+      "bits_per_param_effective": 16.000555801189286,
+      "file_nbytes": 988099859,
+      "method": "uniform_rtn_16_16",
+      "nll": 405327.70164368587,
+      "notes": "CUDA BF16 compute, 584 complete WikiText-2 chunks at context 512.",
+      "tokens": 148920,
+      "wikitext2_ppl": 15.207390160333846
+    },
+    {
+      "bits_per_param_effective": 5.4832443826883965,
+      "file_nbytes": 338612800,
+      "method": "llama_cpp_Q2_K",
+      "nll": 438987.41624664114,
+      "notes": "llama.cpp b13569. llama-perplexity Final estimate over 584 chunks at n_ctx=512; tokens are the 255 second-half predictions in each chunk; nll is reconstructed from the printed perplexity",
+      "tokens": 148920,
+      "wikitext2_ppl": 19.0641
+    },
+    {
+      "bits_per_param_effective": 5.756248719113304,
+      "file_nbytes": 355471936,
+      "method": "llama_cpp_Q3_K_M",
+      "nll": 418901.02921157266,
+      "notes": "llama.cpp b13569. llama-perplexity Final estimate over 584 chunks at n_ctx=512; tokens are the 255 second-half predictions in each chunk; nll is reconstructed from the printed perplexity",
+      "tokens": 148920,
+      "wikitext2_ppl": 16.6586
+    },
+    {
+      "bits_per_param_effective": 6.441893538527387,
+      "file_nbytes": 397813312,
+      "method": "llama_cpp_Q4_K_M",
+      "nll": 409637.23538859934,
+      "notes": "llama.cpp b13569. llama-perplexity Final estimate over 584 chunks at n_ctx=512; tokens are the 255 second-half predictions in each chunk; nll is reconstructed from the printed perplexity",
+      "tokens": 148920,
+      "wikitext2_ppl": 15.6539
+    },
+    {
+      "bits_per_param_effective": 6.802649268803157,
+      "file_nbytes": 420091456,
+      "method": "llama_cpp_Q5_K_M",
+      "nll": 409727.58417622757,
+      "notes": "llama.cpp b13569. llama-perplexity Final estimate over 584 chunks at n_ctx=512; tokens are the 255 second-half predictions in each chunk; nll is reconstructed from the printed perplexity",
+      "tokens": 148920,
+      "wikitext2_ppl": 15.6634
+    }
+  ],
+  "schema": "mpq.baselines.v1"
+}

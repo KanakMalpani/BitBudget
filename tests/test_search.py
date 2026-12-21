@@ -88,6 +88,38 @@ def test_exact_objective_matches_toy_dp_on_every_toy() -> None:
             assert exact.objective == _objective(TINY, exact.allocation, damage)
 
 
+def test_smaller_file_cannot_win_by_spending_a_small_positive_kl() -> None:
+    damage = _damage(TINY)
+    damage[Q] = {1: 1.0, 2: 0.1, 4: 1e-8, 8: 2e-9, 16: 0.0}
+    _, budget = _minmax(TINY)
+    result = exact_allocation(TINY, budget, damage)
+    assert result == toy_dp_allocation(TINY, budget, damage)
+    assert result.allocation.bits[Q] == 16
+    assert result.objective == 0.0
+
+
+def test_pruning_retains_toy_optima_and_equal_byte_upgrades_respect_ties() -> None:
+    from mpq.search import _competitive_widths, _prepare
+
+    low, high = _minmax(TINY)
+    for seed in range(4):
+        damage = _random_damage(TINY, seed)
+        for budget in (low, low + (high - low) // 3, high):
+            kept = _competitive_widths(_prepare(TINY, budget, damage))
+            expected = toy_dp_allocation(TINY, budget, damage)
+            assert set(expected.allocation.bits.items()) <= kept
+
+    large = ModelSpec("large", 6, 128, 256, 128, 128)
+    start = uniform_allocation(large, 1, 4)
+    damage = _damage(large)
+    for name in (Q, K):
+        damage[name][1] = 1.0
+    budget = file_nbytes(large, _with(start, **{K: 2}))
+    assert exact_allocation(large, budget, damage).allocation == _with(start, **{K: 2})
+    damage[Q][1] = 2.0
+    assert exact_allocation(large, budget, damage).allocation == _with(start, **{Q: 2})
+
+
 def test_toy_dp_rejects_more_than_eight_units() -> None:
     budget = file_nbytes(WIDE, uniform_allocation(WIDE, 16, 16))
     with pytest.raises(ValueError, match="eight"):

@@ -1,0 +1,814 @@
+{
+  "additivity": {
+    "calibration": {
+      "n": 50,
+      "predicted_sum_vs_measured_kl": {
+        "pearson": 0.669035119542978,
+        "spearman": 0.615750300120048
+      },
+      "predicted_sum_vs_measured_ppl": {
+        "pearson": null,
+        "spearman": null
+      }
+    },
+    "held-out": {
+      "n": 50,
+      "predicted_sum_vs_measured_kl": {
+        "pearson": 0.6442617854190383,
+        "spearman": 0.6029771908763505
+      },
+      "predicted_sum_vs_measured_ppl": {
+        "pearson": 0.4603694620059826,
+        "spearman": 0.6106602641056422
+      }
+    }
+  },
+  "artifacts": {
+    "additivity_png": "additivity.png",
+    "additivity_svg": "additivity.svg",
+    "damage_pareto_png": "damage_pareto.png",
+    "damage_pareto_svg": "damage_pareto.svg",
+    "heatmap_png": "heatmap.png",
+    "heatmap_svg": "heatmap.svg",
+    "pareto_png": "pareto.png",
+    "pareto_svg": "pareto.svg",
+    "report_md": "REPORT.md",
+    "summary_json": "report_summary.json"
+  },
+  "damage": {
+    "largest_unit_damage": {
+      "bits": 1,
+      "layer_output_error": 105580130.125,
+      "name": "model.layers.2.mlp.down_proj.weight",
+      "unit_damage": 2.927702269823115
+    }
+  },
+  "damage_pareto": {
+    "frontier": [
+      {
+        "damage": 6.304424000514275,
+        "file_nbytes": 172363492,
+        "method": "greedy"
+      },
+      {
+        "damage": 6.125128876706253,
+        "file_nbytes": 173162725,
+        "method": "exact"
+      },
+      {
+        "damage": 3.0904339719501905,
+        "file_nbytes": 210232041,
+        "method": "greedy"
+      },
+      {
+        "damage": 2.7547625689707638,
+        "file_nbytes": 210542186,
+        "method": "exact"
+      },
+      {
+        "damage": 0.572277151762421,
+        "file_nbytes": 247912625,
+        "method": "greedy"
+      },
+      {
+        "damage": 0.28522803821012976,
+        "file_nbytes": 262636176,
+        "method": "uniform"
+      },
+      {
+        "damage": 0.1776200972581201,
+        "file_nbytes": 285168122,
+        "method": "greedy"
+      },
+      {
+        "damage": 0.14276760276723718,
+        "file_nbytes": 306893832,
+        "method": "greedy"
+      },
+      {
+        "damage": 0.12897084374615886,
+        "file_nbytes": 322667264,
+        "method": "exact"
+      },
+      {
+        "damage": 0.09701467071683716,
+        "file_nbytes": 360051721,
+        "method": "exact"
+      },
+      {
+        "damage": 0.05990242199101937,
+        "file_nbytes": 397185296,
+        "method": "greedy"
+      },
+      {
+        "damage": 0.058842362399153615,
+        "file_nbytes": 397382665,
+        "method": "exact"
+      },
+      {
+        "damage": 0.038980782899556546,
+        "file_nbytes": 434790963,
+        "method": "greedy"
+      },
+      {
+        "damage": 0.036976154679978265,
+        "file_nbytes": 434834967,
+        "method": "exact"
+      },
+      {
+        "damage": 0.021842991639889803,
+        "file_nbytes": 470568284,
+        "method": "greedy"
+      },
+      {
+        "damage": 0.021823100578140495,
+        "file_nbytes": 472123240,
+        "method": "exact"
+      },
+      {
+        "damage": 0.010600496467233203,
+        "file_nbytes": 507601830,
+        "method": "greedy"
+      },
+      {
+        "damage": 0.0018606927410073542,
+        "file_nbytes": 509616833,
+        "method": "uniform"
+      },
+      {
+        "damage": 0.0006708233436477715,
+        "file_nbytes": 988099859,
+        "method": "uniform_rtn_16_16"
+      }
+    ],
+    "points": [
+      {
+        "damage": 6.304424000514275,
+        "file_nbytes": 172363492,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 6.125128876706253,
+        "file_nbytes": 173162725,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact"
+      },
+      {
+        "damage": 10.65182232032914,
+        "file_nbytes": 173179536,
+        "method": "uniform",
+        "on_frontier": false,
+        "series": "uniform"
+      },
+      {
+        "damage": 3.0904339719501905,
+        "file_nbytes": 210232041,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 2.7547625689707638,
+        "file_nbytes": 210542186,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact"
+      },
+      {
+        "damage": 0.572277151762421,
+        "file_nbytes": 247912625,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 0.6005929493957242,
+        "file_nbytes": 247941298,
+        "method": "exact",
+        "on_frontier": false,
+        "series": "exact"
+      },
+      {
+        "damage": 0.28522803821012976,
+        "file_nbytes": 262636176,
+        "method": "uniform",
+        "on_frontier": true,
+        "series": "uniform"
+      },
+      {
+        "damage": 0.1776200972581201,
+        "file_nbytes": 285168122,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 0.17764408304671153,
+        "file_nbytes": 285278976,
+        "method": "exact",
+        "on_frontier": false,
+        "series": "exact"
+      },
+      {
+        "damage": 0.14276760276723718,
+        "file_nbytes": 306893832,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 0.12897084374615886,
+        "file_nbytes": 322667264,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact"
+      },
+      {
+        "damage": 0.09701467071683716,
+        "file_nbytes": 360051721,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact"
+      },
+      {
+        "damage": 0.05990242199101937,
+        "file_nbytes": 397185296,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 0.058842362399153615,
+        "file_nbytes": 397382665,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact"
+      },
+      {
+        "damage": 0.038980782899556546,
+        "file_nbytes": 434790963,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 0.036976154679978265,
+        "file_nbytes": 434834967,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact"
+      },
+      {
+        "damage": 0.021842991639889803,
+        "file_nbytes": 470568284,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 0.021823100578140495,
+        "file_nbytes": 472123240,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact"
+      },
+      {
+        "damage": 0.010600496467233203,
+        "file_nbytes": 507601830,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy"
+      },
+      {
+        "damage": 0.010781345005108455,
+        "file_nbytes": 509532855,
+        "method": "exact",
+        "on_frontier": false,
+        "series": "exact"
+      },
+      {
+        "damage": 0.0018606927410073542,
+        "file_nbytes": 509616833,
+        "method": "uniform",
+        "on_frontier": true,
+        "series": "uniform"
+      },
+      {
+        "damage": 0.0006708233436477715,
+        "file_nbytes": 988099859,
+        "method": "uniform_rtn_16_16",
+        "on_frontier": true,
+        "series": "floor"
+      }
+    ]
+  },
+  "floor": {
+    "damage": 0.0006708233436477715,
+    "file_nbytes": 988099859,
+    "method": "uniform_rtn_16_16",
+    "wikitext2_ppl": 15.207390160333846
+  },
+  "greedy_gap": [
+    {
+      "budget": 173179536,
+      "exact": 2.725975249372922,
+      "gap": 0.052119217386078276,
+      "greedy": 2.778094466759
+    },
+    {
+      "budget": 210561458,
+      "exact": 1.419011254786304,
+      "gap": 0.021522535738072834,
+      "greedy": 1.440533790524377
+    },
+    {
+      "budget": 247943380,
+      "exact": 0.6112243802948564,
+      "gap": 0.0005562436583386177,
+      "greedy": 0.611780623953195
+    },
+    {
+      "budget": 285325302,
+      "exact": 0.24719843088471785,
+      "gap": 0.00028179520747986797,
+      "greedy": 0.24748022609219772
+    },
+    {
+      "budget": 322707224,
+      "exact": 0.20137670959371423,
+      "gap": 0.01448172310138604,
+      "greedy": 0.21585843269510027
+    },
+    {
+      "budget": 360089145,
+      "exact": 0.16621552477580057,
+      "gap": 0.049642907919299706,
+      "greedy": 0.21585843269510027
+    },
+    {
+      "budget": 397471067,
+      "exact": 0.12944745100809368,
+      "gap": 0.0004919998804706616,
+      "greedy": 0.12993945088856435
+    },
+    {
+      "budget": 434852989,
+      "exact": 0.10449743697038054,
+      "gap": 4.210916483453342e-05,
+      "greedy": 0.10453954613521507
+    },
+    {
+      "budget": 472234911,
+      "exact": 0.084929685149596,
+      "gap": 0.0007111454167362113,
+      "greedy": 0.0856408305663322
+    },
+    {
+      "budget": 509616833,
+      "exact": 0.06908322418801449,
+      "gap": 0.000633475340885925,
+      "greedy": 0.06971669952890042
+    }
+  ],
+  "heatmap": {
+    "budgets": [
+      173179536,
+      210561458,
+      247943380,
+      285325302,
+      322707224,
+      360089145,
+      397471067,
+      434852989,
+      472234911,
+      509616833
+    ],
+    "methods": [
+      "exact",
+      "greedy",
+      "uniform"
+    ]
+  },
+  "ignored": [
+    "search_verification.json",
+    "unit1_loader_verification.json",
+    "unit2_apply_serialize_verification.json",
+    "unit4_search_solver_verification.json"
+  ],
+  "inputs": [
+    "additivity.json",
+    "baselines.json",
+    "sweep.json",
+    "tables.json"
+  ],
+  "pareto": {
+    "frontier": [
+      {
+        "damage": null,
+        "file_nbytes": 122839414,
+        "method": "uniform_rtn_1_4",
+        "wikitext2_ppl": 17506483.989783097
+      },
+      {
+        "damage": 6.304424000514275,
+        "file_nbytes": 172363492,
+        "method": "greedy",
+        "wikitext2_ppl": 8002.013991367666
+      },
+      {
+        "damage": 6.125128876706253,
+        "file_nbytes": 173162725,
+        "method": "exact",
+        "wikitext2_ppl": 6744.83471078206
+      },
+      {
+        "damage": 3.0904339719501905,
+        "file_nbytes": 210232041,
+        "method": "greedy",
+        "wikitext2_ppl": 335.85458763846907
+      },
+      {
+        "damage": 2.7547625689707638,
+        "file_nbytes": 210542186,
+        "method": "exact",
+        "wikitext2_ppl": 233.78789868152137
+      },
+      {
+        "damage": 0.572277151762421,
+        "file_nbytes": 247912625,
+        "method": "greedy",
+        "wikitext2_ppl": 25.750233876618843
+      },
+      {
+        "damage": 0.28522803821012976,
+        "file_nbytes": 262636176,
+        "method": "uniform",
+        "wikitext2_ppl": 19.704574752849176
+      },
+      {
+        "damage": 0.1776200972581201,
+        "file_nbytes": 285168122,
+        "method": "greedy",
+        "wikitext2_ppl": 17.813943339727413
+      },
+      {
+        "damage": 0.14276760276723718,
+        "file_nbytes": 306893832,
+        "method": "greedy",
+        "wikitext2_ppl": 17.21657554031963
+      },
+      {
+        "damage": 0.12897084374615886,
+        "file_nbytes": 322667264,
+        "method": "exact",
+        "wikitext2_ppl": 17.055913204214146
+      },
+      {
+        "damage": null,
+        "file_nbytes": 355471936,
+        "method": "llama_cpp_Q3_K_M",
+        "wikitext2_ppl": 16.6586
+      },
+      {
+        "damage": 0.09701467071683716,
+        "file_nbytes": 360051721,
+        "method": "exact",
+        "wikitext2_ppl": 16.45369116691845
+      },
+      {
+        "damage": 0.05990242199101937,
+        "file_nbytes": 397185296,
+        "method": "greedy",
+        "wikitext2_ppl": 15.948846442935329
+      },
+      {
+        "damage": 0.058842362399153615,
+        "file_nbytes": 397382665,
+        "method": "exact",
+        "wikitext2_ppl": 15.90989200644647
+      },
+      {
+        "damage": null,
+        "file_nbytes": 397813312,
+        "method": "llama_cpp_Q4_K_M",
+        "wikitext2_ppl": 15.6539
+      },
+      {
+        "damage": 0.021842991639889803,
+        "file_nbytes": 470568284,
+        "method": "greedy",
+        "wikitext2_ppl": 15.498988607622303
+      },
+      {
+        "damage": 0.021823100578140495,
+        "file_nbytes": 472123240,
+        "method": "exact",
+        "wikitext2_ppl": 15.49326609569345
+      },
+      {
+        "damage": 0.010600496467233203,
+        "file_nbytes": 507601830,
+        "method": "greedy",
+        "wikitext2_ppl": 15.291924066615689
+      },
+      {
+        "damage": 0.0018606927410073542,
+        "file_nbytes": 509616833,
+        "method": "uniform",
+        "wikitext2_ppl": 15.199683976366167
+      }
+    ],
+    "points": [
+      {
+        "damage": null,
+        "file_nbytes": 122839414,
+        "method": "uniform_rtn_1_4",
+        "on_frontier": true,
+        "series": "uniform",
+        "wikitext2_ppl": 17506483.989783097
+      },
+      {
+        "damage": 6.304424000514275,
+        "file_nbytes": 172363492,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy",
+        "wikitext2_ppl": 8002.013991367666
+      },
+      {
+        "damage": 6.125128876706253,
+        "file_nbytes": 173162725,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact",
+        "wikitext2_ppl": 6744.83471078206
+      },
+      {
+        "damage": 10.65182232032914,
+        "file_nbytes": 173179536,
+        "method": "uniform",
+        "on_frontier": false,
+        "series": "uniform",
+        "wikitext2_ppl": 598537.7973158973
+      },
+      {
+        "damage": 3.0904339719501905,
+        "file_nbytes": 210232041,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy",
+        "wikitext2_ppl": 335.85458763846907
+      },
+      {
+        "damage": 2.7547625689707638,
+        "file_nbytes": 210542186,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact",
+        "wikitext2_ppl": 233.78789868152137
+      },
+      {
+        "damage": 0.572277151762421,
+        "file_nbytes": 247912625,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy",
+        "wikitext2_ppl": 25.750233876618843
+      },
+      {
+        "damage": 0.6005929493957242,
+        "file_nbytes": 247941298,
+        "method": "exact",
+        "on_frontier": false,
+        "series": "exact",
+        "wikitext2_ppl": 26.80413429306842
+      },
+      {
+        "damage": 0.28522803821012976,
+        "file_nbytes": 262636176,
+        "method": "uniform",
+        "on_frontier": true,
+        "series": "uniform",
+        "wikitext2_ppl": 19.704574752849176
+      },
+      {
+        "damage": 0.1776200972581201,
+        "file_nbytes": 285168122,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy",
+        "wikitext2_ppl": 17.813943339727413
+      },
+      {
+        "damage": 0.17764408304671153,
+        "file_nbytes": 285278976,
+        "method": "exact",
+        "on_frontier": false,
+        "series": "exact",
+        "wikitext2_ppl": 17.81457849632329
+      },
+      {
+        "damage": 0.14276760276723718,
+        "file_nbytes": 306893832,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy",
+        "wikitext2_ppl": 17.21657554031963
+      },
+      {
+        "damage": 0.12897084374615886,
+        "file_nbytes": 322667264,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact",
+        "wikitext2_ppl": 17.055913204214146
+      },
+      {
+        "damage": null,
+        "file_nbytes": 338612800,
+        "method": "llama_cpp_Q2_K",
+        "on_frontier": false,
+        "series": "kquant",
+        "wikitext2_ppl": 19.0641
+      },
+      {
+        "damage": null,
+        "file_nbytes": 355471936,
+        "method": "llama_cpp_Q3_K_M",
+        "on_frontier": true,
+        "series": "kquant",
+        "wikitext2_ppl": 16.6586
+      },
+      {
+        "damage": 0.09701467071683716,
+        "file_nbytes": 360051721,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact",
+        "wikitext2_ppl": 16.45369116691845
+      },
+      {
+        "damage": 0.05990242199101937,
+        "file_nbytes": 397185296,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy",
+        "wikitext2_ppl": 15.948846442935329
+      },
+      {
+        "damage": 0.058842362399153615,
+        "file_nbytes": 397382665,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact",
+        "wikitext2_ppl": 15.90989200644647
+      },
+      {
+        "damage": null,
+        "file_nbytes": 397813312,
+        "method": "llama_cpp_Q4_K_M",
+        "on_frontier": true,
+        "series": "kquant",
+        "wikitext2_ppl": 15.6539
+      },
+      {
+        "damage": null,
+        "file_nbytes": 420091456,
+        "method": "llama_cpp_Q5_K_M",
+        "on_frontier": false,
+        "series": "kquant",
+        "wikitext2_ppl": 15.6634
+      },
+      {
+        "damage": 0.038980782899556546,
+        "file_nbytes": 434790963,
+        "method": "greedy",
+        "on_frontier": false,
+        "series": "greedy",
+        "wikitext2_ppl": 15.795365000524376
+      },
+      {
+        "damage": 0.036976154679978265,
+        "file_nbytes": 434834967,
+        "method": "exact",
+        "on_frontier": false,
+        "series": "exact",
+        "wikitext2_ppl": 15.733607986477542
+      },
+      {
+        "damage": 0.021842991639889803,
+        "file_nbytes": 470568284,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy",
+        "wikitext2_ppl": 15.498988607622303
+      },
+      {
+        "damage": 0.021823100578140495,
+        "file_nbytes": 472123240,
+        "method": "exact",
+        "on_frontier": true,
+        "series": "exact",
+        "wikitext2_ppl": 15.49326609569345
+      },
+      {
+        "damage": 0.010600496467233203,
+        "file_nbytes": 507601830,
+        "method": "greedy",
+        "on_frontier": true,
+        "series": "greedy",
+        "wikitext2_ppl": 15.291924066615689
+      },
+      {
+        "damage": 0.010781345005108455,
+        "file_nbytes": 509532855,
+        "method": "exact",
+        "on_frontier": false,
+        "series": "exact",
+        "wikitext2_ppl": 15.295913156441307
+      },
+      {
+        "damage": 0.0018606927410073542,
+        "file_nbytes": 509616833,
+        "method": "uniform",
+        "on_frontier": true,
+        "series": "uniform",
+        "wikitext2_ppl": 15.199683976366167
+      },
+      {
+        "damage": 0.0006708233436477715,
+        "file_nbytes": 988099859,
+        "method": "uniform_rtn_16_16",
+        "on_frontier": false,
+        "series": "floor",
+        "wikitext2_ppl": 15.207390160333846
+      }
+    ]
+  },
+  "schema": "mpq.report.v1",
+  "uniform_unspent": [
+    {
+      "budget": 173179536,
+      "file_nbytes": 173179536,
+      "method": "uniform",
+      "unspent_bytes": 0
+    },
+    {
+      "budget": 210561458,
+      "file_nbytes": 173179536,
+      "method": "uniform",
+      "unspent_bytes": 37381922
+    },
+    {
+      "budget": 247943380,
+      "file_nbytes": 173179536,
+      "method": "uniform",
+      "unspent_bytes": 74763844
+    },
+    {
+      "budget": 285325302,
+      "file_nbytes": 262636176,
+      "method": "uniform",
+      "unspent_bytes": 22689126
+    },
+    {
+      "budget": 322707224,
+      "file_nbytes": 262636176,
+      "method": "uniform",
+      "unspent_bytes": 60071048
+    },
+    {
+      "budget": 360089145,
+      "file_nbytes": 262636176,
+      "method": "uniform",
+      "unspent_bytes": 97452969
+    },
+    {
+      "budget": 397471067,
+      "file_nbytes": 262636176,
+      "method": "uniform",
+      "unspent_bytes": 134834891
+    },
+    {
+      "budget": 434852989,
+      "file_nbytes": 262636176,
+      "method": "uniform",
+      "unspent_bytes": 172216813
+    },
+    {
+      "budget": 472234911,
+      "file_nbytes": 262636176,
+      "method": "uniform",
+      "unspent_bytes": 209598735
+    },
+    {
+      "budget": 509616833,
+      "file_nbytes": 509616833,
+      "method": "uniform",
+      "unspent_bytes": 0
+    }
+  ]
+}

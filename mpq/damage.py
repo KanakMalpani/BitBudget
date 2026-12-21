@@ -2,7 +2,7 @@
 
 Unit damage is the mean per-token KL from the Reference when one Unit is
 round-to-nearest and every other Unit stays at Reference precision. A 16-bit
-width is that Reference, so its KL is 0. The proxy is the squared error of
+width is the fp16 cast of the Reference. The proxy is the squared error of
 the same Unit's outputs; its inputs are the Reference's. The additivity check
 asks whether the sum of those Unit damages tracks the joint KL of a mixed
 Allocation.
@@ -22,6 +22,7 @@ import torch
 from torch import nn
 
 from mpq.apply import apply_allocation
+from mpq.load import sha256_tokens
 from mpq.quantize import dequantize_weight
 from mpq.serialize import file_nbytes
 from mpq.spec import Allocation, ModelSpec, Unit
@@ -86,7 +87,7 @@ def round_to_nearest_weight(unit: Unit, weight: np.ndarray, bits: int) -> np.nda
 def layer_output_proxy(reference: torch.Tensor, quantized: torch.Tensor) -> LayerProxy:
     """Squared error, mean squared error, and cosine of two Unit outputs."""
 
-    gap = (reference.detach() - quantized.detach()).float()
+    gap = reference.detach().float() - quantized.detach().float()
     squared = gap * gap
     ref = reference.detach().float().reshape(1, -1)
     other = quantized.detach().float().reshape(1, -1)
@@ -263,6 +264,8 @@ def sample_allocations(
     rng = np.random.default_rng(seed)
     drawn: list[tuple[int, Allocation]] = []
     for budget, count in zip(budgets, counts, strict=True):
+        if count and budget < file_nbytes(spec, Allocation({u.name: u.allowed_bits()[0] for u in spec.units()})):
+            raise ValueError(f"no Allocation fits a Budget of {budget} bytes")
         got = 0
         attempts = 0
         while got < count:
@@ -415,6 +418,7 @@ def score_allocation(
                 compute_dtype=compute_dtype,
                 reference=masters,
                 parameters=parameters,
+                held_out=True,
             )
             perplexity_value = token_perplexity(
                 model,
@@ -436,12 +440,11 @@ def token_perplexity(
     device: torch.device,
     compute_dtype: torch.dtype,
 ) -> float:
-    """Exp of the mean next-token cross entropy on non-overlapping windows."""
+    """WikiText-2 perplexity on the same second-half predictions as the baselines."""
 
     if token_ids.ndim != 1:
         raise ValueError("perplexity reads one token stream")
-    if context_length < 2:
-        raise ValueError("context length must cover a next token")
+    first = prediction_start(context_length)
     usable = (int(token_ids.numel()) // context_length) * context_length
     if usable < context_length:
         raise ValueError("held-out text is shorter than the context")
@@ -450,8 +453,8 @@ def token_perplexity(
     count = 0
     for batch in _batches(windows, batch_size):
         logits = _forward_logits(model, batch, device, compute_dtype)
-        shift_logits = logits[:, :-1, :].float()
-        shift_labels = batch[:, 1:].to(shift_logits.device)
+        shift_logits = logits[:, first:-1, :].float()
+        shift_labels = batch[:, first + 1:].to(shift_logits.device)
         vocab = shift_logits.shape[-1]
         loss = nn.functional.cross_entropy(
             shift_logits.reshape(-1, vocab),
@@ -463,6 +466,15 @@ def token_perplexity(
     if count == 0:
         raise ValueError("perplexity has no tokens")
     return math.exp(total / count)
+
+
+def prediction_start(context_length: int) -> int:
+    """First scored logit in a non-overlapping WikiText-2 chunk."""
+    if isinstance(context_length, bool) or not isinstance(context_length, int):
+        raise TypeError("context length must be an integer")
+    if context_length < 3:
+        raise ValueError("the second half of the context must cover a prediction")
+    return context_length // 2
 
 
 def reference_arrays(model: nn.Module, spec: ModelSpec) -> dict[str, np.ndarray]:
@@ -536,7 +548,8 @@ def _measure_unit(
         bits: round_to_nearest_weight(unit, _numpy_weight(master), bits) for bits in unit.allowed_bits()
     }
     proxy = {bits: _ProxyTotal() for bits in unit.allowed_bits()}
-    kl_total = {bits: 0.0 for bits in unit.allowed_bits() if bits != 16}
+    kl_total = {bits: 0.0 for bits in unit.allowed_bits()}
+    unchanged_fp16 = np.array_equal(matrices[16], _numpy_weight(master))
     tokens = 0
     for batch in _batches(input_ids, batch_size):
         captured: dict[str, torch.Tensor] = {}
@@ -566,7 +579,7 @@ def _measure_unit(
             del quantized
         tokens += int(reference_logits.shape[0] * reference_logits.shape[1])
         for bits in unit.allowed_bits():
-            if bits == 16:
+            if bits == 16 and unchanged_fp16:
                 continue
             _copy_matrix(parameter, matrices[bits])
             try:
@@ -580,7 +593,7 @@ def _measure_unit(
     widths: list[dict[str, float | int]] = []
     for bits in unit.allowed_bits():
         score = proxy[bits].result()
-        kl = 0.0 if bits == 16 else _mean_kl(kl_total[bits], tokens)
+        kl = _mean_kl(kl_total[bits], tokens)
         widths.append(
             {
                 "bits": bits,
@@ -679,6 +692,7 @@ def _joint_kls(
                         compute_dtype=compute_dtype,
                         reference=masters,
                         parameters=parameters,
+                        held_out=True,
                     )
                 )
         release_memory(device)
@@ -694,6 +708,7 @@ def _stream_kl(
     compute_dtype: torch.dtype,
     reference: Mapping[str, torch.Tensor],
     parameters: Mapping[str, nn.Parameter],
+    held_out: bool = False,
 ) -> float:
     """KL of the current weights against `reference` masters.
 
@@ -712,6 +727,10 @@ def _stream_kl(
             reference_logits = _forward_logits(model, batch, device, compute_dtype)
             _restore_all(parameters, current)
             quantized_logits = _forward_logits(model, batch, device, compute_dtype)
+            if held_out:
+                first = prediction_start(batch.shape[1])
+                reference_logits = reference_logits[:, first:-1]
+                quantized_logits = quantized_logits[:, first:-1]
             part, tokens = _kl_parts(reference_logits, quantized_logits)
             total += part
             count += tokens
@@ -755,8 +774,7 @@ def _token_rows(token_ids: torch.Tensor, context_length: int) -> torch.Tensor:
         return token_ids
     if token_ids.ndim != 1:
         raise ValueError("token ids are a stream or a matrix of sequences")
-    if context_length < 2:
-        raise ValueError("context length must cover a next token")
+    prediction_start(context_length)
     usable = (int(token_ids.numel()) // context_length) * context_length
     if usable < context_length:
         raise ValueError("held-out text is shorter than the context")
@@ -788,12 +806,17 @@ def _forward_logits(
 def _kl_parts(reference: torch.Tensor, quantized: torch.Tensor) -> tuple[float, int]:
     if reference.shape != quantized.shape:
         raise ValueError("logit tensors have different shapes")
-    ref = reference.detach().float()
-    other = quantized.detach().float()
-    log_p = torch.log_softmax(ref, dim=-1)
-    log_q = torch.log_softmax(other, dim=-1)
-    per_token = (log_p.exp() * (log_p - log_q)).sum(dim=-1)
-    return float(per_token.double().sum()), int(per_token.numel())
+    # Qwen has 151,936 logits per token. Bound fp32 temporaries independently
+    # of the number of sequences in the batch.
+    total = reference.new_zeros((), dtype=torch.float64)
+    step = max(1, (8 << 20) // reference.shape[-1])
+    refs = reference.detach().reshape(-1, reference.shape[-1])
+    others = quantized.detach().reshape_as(refs)
+    for start in range(0, len(refs), step):
+        log_p = torch.log_softmax(refs[start:start + step].float(), dim=-1)
+        log_q = torch.log_softmax(others[start:start + step].float(), dim=-1)
+        total += (log_p.exp() * (log_p - log_q)).sum(dim=-1).double().sum()
+    return float(total), len(refs)
 
 
 def _mean_kl(total: float, count: int) -> float:
@@ -942,10 +965,7 @@ def _tables_document(
         "kind": "unit-damage",
         "complete": complete,
         "model": spec.name,
-        "calibration": {
-            "sequences": int(input_ids.shape[0]),
-            "sequence_length": int(input_ids.shape[1]),
-        },
+        "calibration": calibration_identity(input_ids),
         "kl": _KL_TEXT,
         "proxy": _PROXY_TEXT,
         "units": rows,
@@ -966,6 +986,14 @@ def _store_tables(
     return write_json(path, document)
 
 
+def calibration_identity(input_ids: torch.Tensor) -> dict[str, Any]:
+    return {
+        "sequences": int(input_ids.shape[0]),
+        "sequence_length": int(input_ids.shape[1]),
+        "sha256": sha256_tokens(input_ids.detach().cpu().numpy()),
+    }
+
+
 def _load_checkpoint(
     path: Path | None,
     spec: ModelSpec,
@@ -978,11 +1006,7 @@ def _load_checkpoint(
         raise ValueError(f"{path} is not a Unit damage checkpoint")
     if document.get("model") != spec.name:
         raise ValueError(f"checkpoint model is {document.get('model')}, expected {spec.name}")
-    expected = {
-        "sequences": int(input_ids.shape[0]),
-        "sequence_length": int(input_ids.shape[1]),
-    }
-    if document.get("calibration") != expected:
+    if document.get("calibration") != calibration_identity(input_ids):
         raise ValueError("checkpoint calibration does not match this run")
     return document
 

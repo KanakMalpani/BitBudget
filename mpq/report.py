@@ -16,8 +16,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Mapping, Never, Sequence
 
+from mpq.damage import prediction_start
 from mpq.serialize import file_nbytes
 from mpq.spec import PROJECTION_ORDER, QWEN_0_5B, ModelSpec, uniform_allocation
+from mpq.sweep import spec_budgets
 
 try:
     import matplotlib
@@ -169,11 +171,8 @@ def sweep_budgets(spec: ModelSpec | None = None) -> tuple[int, ...]:
     stays outside the sweep.
     """
 
-    model = spec or QWEN_0_5B
-    start = file_nbytes(model, uniform_allocation(model, 2, 4))
-    end = file_nbytes(model, uniform_allocation(model, 8, 8))
-    span = end - start
-    return tuple(start + (index * span) // 9 for index in range(10))
+    budgets, _ = spec_budgets(spec or QWEN_0_5B)
+    return tuple(budgets)
 
 
 def kquant_method(name: str) -> str:
@@ -202,11 +201,7 @@ def scored_tokens_per_chunk(context_length: int) -> int:
     257..511.
     """
 
-    if isinstance(context_length, bool) or not isinstance(context_length, int):
-        raise TypeError("context length must be an integer")
-    if context_length < 2:
-        raise ValueError("context length must cover a prediction")
-    first = context_length // 2
+    first = prediction_start(context_length)
     return context_length - first - 1
 
 
@@ -771,6 +766,17 @@ def _coerce_additivity(rows: list[object], default_split: object) -> list[Additi
             continue
         if "allocation" in row and "method" in row:
             continue
+        # The experiment stores both splits together for each sampled Allocation.
+        predicted = _number(row.get("predicted_kl"))
+        if predicted is not None:
+            calibration = _number(row.get("measured_kl"))
+            held_out = _number(row.get("held_out_kl"))
+            ppl = _number(row.get("perplexity"))
+            if calibration is not None:
+                kept.append(AdditivityRow("calibration", predicted, calibration, None))
+            if held_out is not None or ppl is not None:
+                kept.append(AdditivityRow("held-out", predicted, held_out, ppl))
+            continue
         predicted = _number(row.get("predicted_sum", row.get("sum_unit_damage")))
         measured = _number(row.get("measured_kl", row.get("damage", row.get("measured_damage"))))
         perplexity = _number(row.get("measured_ppl", row.get("wikitext2_ppl", row.get("ppl"))))
@@ -813,6 +819,15 @@ def _damage_from_list(rows: list[object]) -> list[DamageRow]:
         if not isinstance(row, dict):
             continue
         name = row.get("name", row.get("unit"))
+        if isinstance(name, str) and _is_unit_name(name) and isinstance(row.get("widths"), list):
+            for entry in row["widths"]:
+                if not isinstance(entry, dict):
+                    continue
+                bits = _whole(entry.get("bits"))
+                kl = _number(entry.get("kl"))
+                if bits is not None and kl is not None:
+                    kept.append(DamageRow(name, bits, kl, _number(entry.get("squared_error"))))
+            continue
         bits = _whole(row.get("bits"))
         damage = _number(row.get("unit_damage", row.get("damage")))
         if not isinstance(name, str) or bits is None or damage is None:
@@ -848,6 +863,15 @@ def _sweep_rows(data: object) -> list[dict[str, object]]:
     kept: list[dict[str, object]] = []
     for row in _named_lists(data, ("points", "records", "results")):
         if not isinstance(row.get("method"), str):
+            floor = row.get("kind") == "fp16_floor"
+            for method in (("uniform",) if floor else ("exact", "greedy", "uniform")):
+                result = row.get(method)
+                if isinstance(result, dict) and _whole(row.get("budget")) is not None:
+                    kept.append({
+                        **result,
+                        "method": uniform_method(16, 16) if floor else method,
+                        "budget": row["budget"],
+                    })
             continue
         size = _whole(row.get("file_nbytes", row.get("file_bytes", row.get("st_size"))))
         budget = _whole(row.get("budget", row.get("budget_bytes")))
@@ -906,14 +930,21 @@ def _eval_point(row: Mapping[str, object], source: str) -> EvalPoint:
         budget=_whole(row.get("budget", row.get("budget_bytes"))),
         unspent_bytes=_whole(row.get("unspent_bytes")),
         wikitext2_ppl=_number(row.get("wikitext2_ppl", row.get("perplexity", row.get("ppl")))),
-        damage=_number(row.get("damage", row.get("measured_kl"))),
-        sum_unit_damage=_number(row.get("sum_unit_damage", row.get("predicted_sum", row.get("objective")))),
-        allocation=allocation,
+        damage=_number(row.get("damage", row.get("held_out_kl", row.get("measured_kl")))),
+        sum_unit_damage=_number(row.get("sum_unit_damage", row.get("predicted_sum", row.get("predicted_kl", row.get("objective"))))),
+        allocation=None if series_for(method) == "floor" else allocation,
         source=source,
     )
 
 
 def _allocation(value: object) -> tuple[tuple[str, int], ...] | None:
+    if isinstance(value, list):
+        mapped = {}
+        for entry in value:
+            if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
+                return None
+            mapped[entry["name"]] = entry.get("bits")
+        value = mapped
     if not isinstance(value, dict) or not value:
         return None
     pairs: list[tuple[str, int]] = []
@@ -944,10 +975,14 @@ def _normalize_split(value: object) -> str:
 def _pareto_points(study: Study) -> list[ParetoPoint]:
     points: list[ParetoPoint] = []
     seen: set[tuple[str, int, float]] = set()
-    for point in study.points:
+    # A sweep may repeat a baseline measurement with held-out KL attached.
+    for point in sorted(study.points, key=lambda point: point.damage is None):
         if point.file_nbytes is None or point.wikitext2_ppl is None:
             continue
-        key = (point.method, point.file_nbytes, point.wikitext2_ppl)
+        # The sweep calls each shared rung "uniform", while the baseline
+        # names the widths. Keep the row with measured held-out KL.
+        method = "uniform" if point.series == "uniform" else point.method
+        key = (method, point.file_nbytes, point.wikitext2_ppl)
         if key in seen:
             continue
         seen.add(key)
@@ -990,9 +1025,9 @@ def _floor_summary(points: Sequence[EvalPoint]) -> dict[str, object] | None:
     floors = [point for point in points if point.series == "floor" and point.file_nbytes is not None]
     if not floors:
         return None
-    preferred = [point for point in floors if point.method == uniform_method(16, 16)]
-    chosen = preferred[0] if preferred else floors[0]
+    chosen = min(floors, key=lambda p: (p.damage is None, p.wikitext2_ppl is None, p.method != uniform_method(16, 16)))
     return {
+        "damage": chosen.damage,
         "file_nbytes": chosen.file_nbytes,
         "method": chosen.method,
         "wikitext2_ppl": chosen.wikitext2_ppl,
@@ -1002,7 +1037,7 @@ def _floor_summary(points: Sequence[EvalPoint]) -> dict[str, object] | None:
 def _unspent_rows(points: Sequence[EvalPoint]) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for point in points:
-        if point.unspent_bytes is None or point.budget is None or point.file_nbytes is None:
+        if point.series != "uniform" or point.unspent_bytes is None or point.budget is None or point.file_nbytes is None:
             continue
         rows.append(
             {
@@ -1111,6 +1146,8 @@ def _markdown(study: Study, summary: dict[str, object]) -> str:
         "",
         "## Pareto",
         "",
+        "![Perplexity versus whole-file bytes](pareto.svg)",
+        "",
         _pareto_table(summary),
         "",
         _floor_line(summary),
@@ -1119,6 +1156,8 @@ def _markdown(study: Study, summary: dict[str, object]) -> str:
         "",
         "Damage is held-out token KL from the Reference, plotted against the same whole-file bytes. "
         "llama.cpp k-quants are left off this curve.",
+        "",
+        "![Held-out KL versus whole-file bytes](damage_pareto.svg)",
         "",
         _damage_table(summary),
         "",
@@ -1131,12 +1170,16 @@ def _markdown(study: Study, summary: dict[str, object]) -> str:
         "",
         _additivity_table(summary),
         "",
+        "![Predicted and measured joint KL](additivity.svg)",
+        "",
         "## Heatmap",
         "",
         "Each cell is the bit-width of one decoder Unit. The Embedding is its own row. "
         "Panels are the Allocations that named a Budget.",
         "",
         _heatmap_line(summary),
+        "",
+        "[Open the full-size bit-width heatmap](heatmap.svg)",
         "",
         "## Unit damage",
         "",
@@ -1209,6 +1252,8 @@ def _floor_line(summary: Mapping[str, object]) -> str:
         return "The fp16 floor was not in the result files."
     perplexity = floor.get("wikitext2_ppl")
     scored = "unscored" if perplexity is None else f"WikiText-2 perplexity {_format_float(perplexity)}"
+    if floor.get("damage") is not None:
+        scored += f", Damage {_format_float(floor['damage'])}"
     return f"The fp16 floor is `{floor['method']}` at {floor['file_nbytes']} bytes, {scored}."
 
 
@@ -1281,7 +1326,8 @@ def _damage_line(summary: Mapping[str, object]) -> str:
     if not isinstance(largest, dict):
         return "No Unit damage table was in the result files."
     return (
-        f"The largest Unit damage is {_format_float(largest['unit_damage'])} at {largest['bits']} bits "
+        f"The largest Unit damage is {_format_float(largest['unit_damage'])} at {largest['bits']} "
+        f"{'bit' if largest['bits'] == 1 else 'bits'} "
         f"on `{largest['name']}`."
     )
 
@@ -1339,8 +1385,39 @@ def _damage_svg(points: Sequence[DamageCurvePoint], frontier: Sequence[DamageCur
     )
 
 
+def _chart_guides(xs, ys, legend: Mapping[str, str], *, log_y=False) -> list[str]:
+    """Numeric scales and a color key shared by the three SVG scatter plots."""
+    body = ["<g font-family='sans-serif' font-size='11' fill='#334155'>"]
+    for index, (name, color) in enumerate(legend.items()):
+        x = 480 + (index - len(legend) / 2) * 114
+        body.append(f"<circle cx='{x}' cy='50' r='5' fill='{color}'/>")
+        body.append(f"<text x='{x + 10}' y='54'>{_xml(name)}</text>")
+    x_min, x_max = _bounds(xs)
+    y_min, y_max = _bounds(ys)
+    for step in range(6):
+        x = 100 + 160 * step
+        y = 490 - 82 * step
+        xtick = x_min + (x_max - x_min) * step / 5
+        ytick = y_min + (y_max - y_min) * step / 5
+        if log_y:
+            ytick = 10 ** ytick
+        body.extend([
+            f"<path d='M100 {y}H900 M{x} 80V490' stroke='#e2e8f0'/>",
+            f"<text x='{x}' y='510' text-anchor='middle'>{xtick:.5g}</text>",
+            f"<text x='90' y='{y + 4}' text-anchor='end'>{ytick:.4g}</text>",
+        ])
+    body.append("<path d='M100 80V490H900' fill='none' stroke='#475569'/></g>")
+    return body
+
+
 def _curve_svg(points, frontier, *, title: str, ylabel: str, empty: str, curve: str, y_of) -> str:
     width, height = 960, 560
+    ys = [y_of(point) for point in points]
+    log_y = bool(ys) and min(ys) > 0 and max(ys) > 100 * min(ys)
+    if log_y:
+        ylabel += " (log scale)"
+    def ordinate(point):
+        return math.log10(y_of(point)) if log_y else y_of(point)
     body = [
         f"<text x='480' y='28' text-anchor='middle' font-family='sans-serif' font-size='16'>{_xml(title)}</text>",
         "<text x='480' y='548' text-anchor='middle' font-family='sans-serif' font-size='13'>whole-file bytes</text>",
@@ -1352,19 +1429,13 @@ def _curve_svg(points, frontier, *, title: str, ylabel: str, empty: str, curve: 
             f"<text x='480' y='280' text-anchor='middle' font-family='sans-serif' font-size='14'>{_xml(empty)}</text>"
         )
         return _svg(width, height, body)
-    left, right, top, bottom = 70, 920, 48, 510
-    x_of, y_pos = _scales(
-        [point.file_nbytes for point in points],
-        [y_of(point) for point in points],
-        left,
-        right,
-        top,
-        bottom,
-    )
-    body.append(f"<line x1='{left}' y1='{bottom}' x2='{right}' y2='{bottom}' stroke='#222'/>")
-    body.append(f"<line x1='{left}' y1='{top}' x2='{left}' y2='{bottom}' stroke='#222'/>")
+    xs = [point.file_nbytes for point in points]
+    ys = [ordinate(point) for point in points]
+    x_of, y_pos = _scales(xs, ys, 100, 900, 80, 490)
+    series = {point.series for point in points}
+    body.extend(_chart_guides(xs, ys, {key: value for key, value in _SERIES_COLOR.items() if key in series}, log_y=log_y))
     if len(frontier) >= 2:
-        polyline = " ".join(f"{x_of(point.file_nbytes):.2f},{y_pos(y_of(point)):.2f}" for point in frontier)
+        polyline = " ".join(f"{x_of(point.file_nbytes):.2f},{y_pos(ordinate(point)):.2f}" for point in frontier)
         body.append(
             f"<polyline data-role='frontier' data-curve='{curve}' fill='none' stroke='#222' "
             f"stroke-width='1.5' points='{polyline}'/>"
@@ -1373,7 +1444,8 @@ def _curve_svg(points, frontier, *, title: str, ylabel: str, empty: str, curve: 
         color = _series_color(point.series)
         body.append(
             f'<circle data-series="{point.series}" data-curve="{curve}" data-method="{_xml(point.method)}" '
-            f"cx='{x_of(point.file_nbytes):.2f}' cy='{y_pos(y_of(point)):.2f}' r='5' fill='{color}'/>"
+            f"cx='{x_of(point.file_nbytes):.2f}' cy='{y_pos(ordinate(point)):.2f}' r='5' fill='{color}'>"
+            f"<title>{_xml(point.method)}, {point.file_nbytes:,} bytes, {y_of(point):.6g}</title></circle>"
         )
     return _svg(width, height, body)
 
@@ -1387,8 +1459,9 @@ def _heatmap_svg(points: Sequence[EvalPoint]) -> str:
     if panels:
         layers = _layer_indexes(panels)
         panel_height = 78 + cell * (len(layers) + 1)
-    width = max(320, 24 + max(1, len(panels)) * panel_width)
-    height = 48 + panel_height
+    columns = min(5, max(1, len(panels)))
+    width = max(620, 24 + columns * panel_width)
+    height = 48 + max(1, math.ceil(len(panels) / columns)) * panel_height
     body = [
         "<text x='16' y='28' font-family='sans-serif' font-size='16'>Bit-width by Unit</text>",
     ]
@@ -1397,17 +1470,21 @@ def _heatmap_svg(points: Sequence[EvalPoint]) -> str:
             "<text x='16' y='64' font-family='sans-serif' font-size='14'>No Allocation named its Units</text>"
         )
         return _svg(width, max(height, 120), body)
+    for i, (bits, color) in enumerate(_BIT_COLOR.items()):
+        x = 205 + i * 76
+        body.append(f"<rect x='{x}' y='16' width='13' height='13' fill='{color}'/>")
+        body.append(f"<text x='{x + 18}' y='28' font-family='sans-serif' font-size='12'>{bits} bit</text>")
     layers = _layer_indexes(panels)
     for index, (method, budget, allocation) in enumerate(panels):
-        origin_x = 16 + index * panel_width
-        origin_y = 48
+        origin_x = 16 + (index % columns) * panel_width
+        origin_y = 48 + (index // columns) * panel_height
         body.append(
             f"<text x='{origin_x}' y='{origin_y + 16}' font-family='sans-serif' font-size='13'>"
             f"{_xml(method)} budget {budget}</text>"
         )
         header_y = origin_y + 36
         for column, projection in enumerate(PROJECTION_ORDER):
-            label_text = projection.rsplit(".", 1)[-1]
+            label_text = projection.rsplit(".", 1)[-1].removesuffix("_proj")
             x = origin_x + label + column * cell
             body.append(
                 f"<text x='{x}' y='{header_y}' font-family='sans-serif' font-size='9'>{_xml(label_text)}</text>"
@@ -1463,21 +1540,17 @@ def _additivity_svg(rows: Sequence[AdditivityRow]) -> str:
             "<text x='480' y='280' text-anchor='middle' font-family='sans-serif' font-size='14'>No additivity rows</text>"
         )
         return _svg(width, height, body)
-    left, right, top, bottom = 70, 920, 48, 510
-    x_of, y_of = _scales(
-        [row.predicted_sum for row in usable],
-        [float(row.measured_kl) for row in usable if row.measured_kl is not None],
-        left,
-        right,
-        top,
-        bottom,
-    )
-    body.append(f"<line x1='{left}' y1='{bottom}' x2='{right}' y2='{bottom}' stroke='#222'/>")
-    body.append(f"<line x1='{left}' y1='{top}' x2='{left}' y2='{bottom}' stroke='#222'/>")
+    xs = [row.predicted_sum for row in usable]
+    ys = [float(row.measured_kl) for row in usable]
+    x_of, y_of = _scales(xs, ys, 100, 900, 80, 490)
+    colors = {row.split: "#1f4e79" if row.split == "held-out" else "#b85c38" for row in usable}
+    body.extend(_chart_guides(xs, ys, colors))
+    body.append("<text x='480' y='548' text-anchor='middle' font-family='sans-serif'>Sum of Unit damages</text>")
+    body.append("<text transform='translate(18 285) rotate(-90)' text-anchor='middle' font-family='sans-serif'>Measured KL</text>")
     for row in usable:
         if row.measured_kl is None:
             continue
-        color = "#1f4e79" if row.split == "held-out" else "#b85c38"
+        color = colors[row.split]
         body.append(
             f'<circle data-split="{_xml(row.split)}" cx="{x_of(row.predicted_sum):.2f}" '
             f"cy='{y_of(row.measured_kl):.2f}' r='5' fill='{color}'/>"
@@ -1585,6 +1658,7 @@ def _svg(width: int, height: int, body: list[str]) -> str:
     rows = [
         "<?xml version='1.0' encoding='UTF-8'?>",
         f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}'>",
+        "<rect width='100%' height='100%' fill='white'/>",
         *body,
         "</svg>",
         "",
@@ -1749,13 +1823,15 @@ def _raster_scatter(
 
 
 def _raster_heatmap(points: Sequence[EvalPoint]) -> bytes:
-    buffer = _blank()
     panels = _heatmap_panels(points)
     layers = _layer_indexes(panels)
-    for index, (_method, _budget, allocation) in enumerate(panels[:8]):
+    panel_height = 54 + len(layers) * 20
+    height = max(_PNG_HEIGHT, panel_height * math.ceil(len(panels) / 4))
+    buffer = bytearray(b"\xff" * (_PNG_WIDTH * height * 3))
+    for index, (_method, _budget, allocation) in enumerate(panels):
         assigned = dict(allocation)
         origin_x = 20 + (index % 4) * 230
-        origin_y = 30 + (index // 4) * 250
+        origin_y = 20 + (index // 4) * panel_height
         embedding = assigned.get(EMBEDDING_NAME)
         if embedding is not None:
             _fill_rect(buffer, origin_x, origin_y, 18, 18, _hex_rgb(_BIT_COLOR.get(embedding, "#bbbbbb")))
@@ -1817,7 +1893,7 @@ def _line(
 
 
 def _pixel(buffer: bytearray, x: int, y: int, color: tuple[int, int, int]) -> None:
-    if x < 0 or y < 0 or x >= _PNG_WIDTH or y >= _PNG_HEIGHT:
+    if x < 0 or y < 0 or x >= _PNG_WIDTH or y >= len(buffer) // (_PNG_WIDTH * 3):
         return
     offset = (y * _PNG_WIDTH + x) * 3
     buffer[offset : offset + 3] = bytes(color)
@@ -1831,11 +1907,12 @@ def _hex_rgb(color: str) -> tuple[int, int, int]:
 def _png(buffer: bytearray) -> bytes:
     raw = bytearray()
     stride = _PNG_WIDTH * 3
-    for row in range(_PNG_HEIGHT):
+    height = len(buffer) // stride
+    for row in range(height):
         raw.append(0)
         start = row * stride
         raw.extend(buffer[start : start + stride])
-    return b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", struct.pack(">IIBBBBB", _PNG_WIDTH, _PNG_HEIGHT, 8, 2, 0, 0, 0)) + _chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + _chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", struct.pack(">IIBBBBB", _PNG_WIDTH, height, 8, 2, 0, 0, 0)) + _chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + _chunk(b"IEND", b"")
 
 
 def _chunk(tag: bytes, data: bytes) -> bytes:

@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns='http://www.w3.org/2000/svg' width='960' height='560' viewBox='0 0 960 560'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='480' y='28' text-anchor='middle' font-family='sans-serif' font-size='16'>WikiText-2 perplexity vs whole-file bytes</text>
+<text x='480' y='548' text-anchor='middle' font-family='sans-serif' font-size='13'>whole-file bytes</text>
+<text x='18' y='300' text-anchor='middle' font-family='sans-serif' font-size='13' transform='rotate(-90 18 300)'>WikiText-2 perplexity (log scale)</text>
+<g font-family='sans-serif' font-size='11' fill='#334155'>
+<circle cx='195.0' cy='50' r='5' fill='#1f4e79'/>
+<text x='205.0' y='54'>exact</text>
+<circle cx='309.0' cy='50' r='5' fill='#b85c38'/>
+<text x='319.0' y='54'>greedy</text>
+<circle cx='423.0' cy='50' r='5' fill='#2e7d4f'/>
+<text x='433.0' y='54'>uniform</text>
+<circle cx='537.0' cy='50' r='5' fill='#6c3483'/>
+<text x='547.0' y='54'>kquant</text>
+<circle cx='651.0' cy='50' r='5' fill='#1a1a1a'/>
+<text x='661.0' y='54'>floor</text>
+<path d='M100 490H900 M100 80V490' stroke='#e2e8f0'/>
+<text x='100' y='510' text-anchor='middle'>7.9576e+07</text>
+<text x='90' y='494' text-anchor='end'>7.564</text>
+<path d='M100 408H900 M260 80V490' stroke='#e2e8f0'/>
+<text x='260' y='510' text-anchor='middle'>2.6993e+08</text>
+<text x='90' y='412' text-anchor='end'>163</text>
+<path d='M100 326H900 M420 80V490' stroke='#e2e8f0'/>
+<text x='420' y='510' text-anchor='middle'>4.6029e+08</text>
+<text x='90' y='330' text-anchor='end'>3514</text>
+<path d='M100 244H900 M580 80V490' stroke='#e2e8f0'/>
+<text x='580' y='510' text-anchor='middle'>6.5065e+08</text>
+<text x='90' y='248' text-anchor='end'>7.573e+04</text>
+<path d='M100 162H900 M740 80V490' stroke='#e2e8f0'/>
+<text x='740' y='510' text-anchor='middle'>8.4101e+08</text>
+<text x='90' y='166' text-anchor='end'>1.632e+06</text>
+<path d='M100 80H900 M900 80V490' stroke='#e2e8f0'/>
+<text x='900' y='510' text-anchor='middle'>1.0314e+09</text>
+<text x='90' y='84' text-anchor='end'>3.518e+07</text>
+<path d='M100 80V490H900' fill='none' stroke='#475569'/></g>
+<polyline data-role='frontier' data-curve='perplexity' fill='none' stroke='#222' stroke-width='1.5' points='136.36,98.64 177.99,304.02 178.66,308.59 209.82,388.70 210.08,398.37 241.49,457.29 253.87,464.43 272.80,467.13 291.07,468.04 304.32,468.29 331.90,468.92 335.75,469.25 366.96,470.08 367.12,470.14 367.49,470.58 428.64,470.84 429.95,470.85 459.77,471.20 461.46,471.36'/>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='178.66' cy='308.59' r='5' fill='#1f4e79'><title>exact, 173,162,725 bytes, 6744.83</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='177.99' cy='304.02' r='5' fill='#b85c38'><title>greedy, 172,363,492 bytes, 8002.01</title></circle>
+<circle data-series="uniform" data-curve="perplexity" data-method="uniform" cx='178.68' cy='188.79' r='5' fill='#2e7d4f'><title>uniform, 173,179,536 bytes, 598538</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='210.08' cy='398.37' r='5' fill='#1f4e79'><title>exact, 210,542,186 bytes, 233.788</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='209.82' cy='388.70' r='5' fill='#b85c38'><title>greedy, 210,232,041 bytes, 335.855</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='241.51' cy='456.21' r='5' fill='#1f4e79'><title>exact, 247,941,298 bytes, 26.8041</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='241.49' cy='457.29' r='5' fill='#b85c38'><title>greedy, 247,912,625 bytes, 25.7502</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='272.90' cy='467.12' r='5' fill='#1f4e79'><title>exact, 285,278,976 bytes, 17.8146</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='272.80' cy='467.13' r='5' fill='#b85c38'><title>greedy, 285,168,122 bytes, 17.8139</title></circle>
+<circle data-series="uniform" data-curve="perplexity" data-method="uniform" cx='253.87' cy='464.43' r='5' fill='#2e7d4f'><title>uniform, 262,636,176 bytes, 19.7046</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='304.32' cy='468.29' r='5' fill='#1f4e79'><title>exact, 322,667,264 bytes, 17.0559</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='291.07' cy='468.04' r='5' fill='#b85c38'><title>greedy, 306,893,832 bytes, 17.2166</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='335.75' cy='469.25' r='5' fill='#1f4e79'><title>exact, 360,051,721 bytes, 16.4537</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='367.12' cy='470.14' r='5' fill='#1f4e79'><title>exact, 397,382,665 bytes, 15.9099</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='366.96' cy='470.08' r='5' fill='#b85c38'><title>greedy, 397,185,296 bytes, 15.9488</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='398.60' cy='470.44' r='5' fill='#1f4e79'><title>exact, 434,834,967 bytes, 15.7336</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='398.57' cy='470.34' r='5' fill='#b85c38'><title>greedy, 434,790,963 bytes, 15.7954</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='429.95' cy='470.85' r='5' fill='#1f4e79'><title>exact, 472,123,240 bytes, 15.4933</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='428.64' cy='470.84' r='5' fill='#b85c38'><title>greedy, 470,568,284 bytes, 15.499</title></circle>
+<circle data-series="exact" data-curve="perplexity" data-method="exact" cx='461.39' cy='471.20' r='5' fill='#1f4e79'><title>exact, 509,532,855 bytes, 15.2959</title></circle>
+<circle data-series="greedy" data-curve="perplexity" data-method="greedy" cx='459.77' cy='471.20' r='5' fill='#b85c38'><title>greedy, 507,601,830 bytes, 15.2919</title></circle>
+<circle data-series="uniform" data-curve="perplexity" data-method="uniform" cx='461.46' cy='471.36' r='5' fill='#2e7d4f'><title>uniform, 509,616,833 bytes, 15.1997</title></circle>
+<circle data-series="floor" data-curve="perplexity" data-method="uniform_rtn_16_16" cx='863.64' cy='471.35' r='5' fill='#1a1a1a'><title>uniform_rtn_16_16, 988,099,859 bytes, 15.2074</title></circle>
+<circle data-series="uniform" data-curve="perplexity" data-method="uniform_rtn_1_4" cx='136.36' cy='98.64' r='5' fill='#2e7d4f'><title>uniform_rtn_1_4, 122,839,414 bytes, 1.75065e+07</title></circle>
+<circle data-series="kquant" data-curve="perplexity" data-method="llama_cpp_Q2_K" cx='317.73' cy='465.31' r='5' fill='#6c3483'><title>llama_cpp_Q2_K, 338,612,800 bytes, 19.0641</title></circle>
+<circle data-series="kquant" data-curve="perplexity" data-method="llama_cpp_Q3_K_M" cx='331.90' cy='468.92' r='5' fill='#6c3483'><title>llama_cpp_Q3_K_M, 355,471,936 bytes, 16.6586</title></circle>
+<circle data-series="kquant" data-curve="perplexity" data-method="llama_cpp_Q4_K_M" cx='367.49' cy='470.58' r='5' fill='#6c3483'><title>llama_cpp_Q4_K_M, 397,813,312 bytes, 15.6539</title></circle>
+<circle data-series="kquant" data-curve="perplexity" data-method="llama_cpp_Q5_K_M" cx='386.21' cy='470.56' r='5' fill='#6c3483'><title>llama_cpp_Q5_K_M, 420,091,456 bytes, 15.6634</title></circle>
+</svg>
