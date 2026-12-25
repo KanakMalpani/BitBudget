@@ -24,7 +24,7 @@ from huggingface_hub import hf_hub_download
 from huggingface_hub.utils import disable_progress_bars
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from mpq.spec import QWEN_0_5B, ModelSpec
+from bitbudget.spec import QWEN_0_5B, ModelSpec
 
 REFERENCE_ID = "Qwen/Qwen2.5-0.5B-Instruct"
 REFERENCE_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
@@ -326,7 +326,7 @@ def _quiet_downloads() -> None:
 
 
 def _c4_cache_dir() -> Path:
-    return Path.home() / ".cache" / "mpq" / "c4" / C4_REVISION
+    return Path.home() / ".cache" / "bitbudget" / "c4" / C4_REVISION
 
 
 def _open_c4_texts() -> _IndexedTexts:

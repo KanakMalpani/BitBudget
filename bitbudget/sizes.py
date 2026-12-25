@@ -4,7 +4,7 @@ The arithmetic here is independent of the byte writer. Tests check that a
 written file has this many bytes.
 """
 
-from mpq.spec import GROUP_SIZE, Allocation, ModelSpec, Unit
+from bitbudget.spec import GROUP_SIZE, Allocation, ModelSpec, Unit
 
 
 def weight_payload_nbytes(unit: Unit, bits: int) -> int:

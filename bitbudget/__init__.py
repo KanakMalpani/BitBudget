@@ -1,7 +1,7 @@
 """Mixed-precision bit allocation for a small language model."""
 
-from mpq.apply import AppliedUnit, apply_allocation
-from mpq.load import (
+from bitbudget.apply import AppliedUnit, apply_allocation
+from bitbudget.load import (
     CalibrationText,
     HeldOutText,
     load_calibration,
@@ -10,8 +10,8 @@ from mpq.load import (
     load_tokenizer,
     sequence_overlap_count,
 )
-from mpq.quantize import quantize_weight
-from mpq.search import (
+from bitbudget.quantize import quantize_weight
+from bitbudget.search import (
     SolvedAllocation,
     UniformBaseline,
     exact_allocation,
@@ -19,8 +19,8 @@ from mpq.search import (
     toy_dp_allocation,
     uniform_baseline,
 )
-from mpq.serialize import build_file, file_nbytes, parse_file, read_model, write_file
-from mpq.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
+from bitbudget.serialize import build_file, file_nbytes, parse_file, read_model, write_file
+from bitbudget.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
 
 __all__ = [
     "Allocation",

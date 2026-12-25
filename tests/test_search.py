@@ -6,14 +6,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from mpq.search import (
+from bitbudget.search import (
     exact_allocation,
     greedy_allocation,
     toy_dp_allocation,
     uniform_baseline,
 )
-from mpq.serialize import file_nbytes
-from mpq.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
+from bitbudget.serialize import file_nbytes
+from bitbudget.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
 
 TINY = ModelSpec(
     name="tiny",
@@ -99,7 +99,7 @@ def test_smaller_file_cannot_win_by_spending_a_small_positive_kl() -> None:
 
 
 def test_pruning_retains_toy_optima_and_equal_byte_upgrades_respect_ties() -> None:
-    from mpq.search import _competitive_widths, _prepare
+    from bitbudget.search import _competitive_widths, _prepare
 
     low, high = _minmax(TINY)
     for seed in range(4):

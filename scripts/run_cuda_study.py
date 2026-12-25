@@ -13,19 +13,19 @@ import numpy as np
 import torch
 import cupy as cp
 
-from mpq import QWEN_0_5B as spec, load_reference, load_tokenizer, load_calibration, load_held_out
-from mpq import Allocation, file_nbytes, uniform_allocation
-from mpq.damage import (
+from bitbudget import QWEN_0_5B as spec, load_reference, load_tokenizer, load_calibration, load_held_out
+from bitbudget import Allocation, file_nbytes, uniform_allocation
+from bitbudget.damage import (
     _ProxyTotal, _store_tables, _load_checkpoint, _mean_kl, mean_token_kl,
     round_to_nearest_weight, write_json, damage_map, predicted_kl, sample_allocations,
     correlation_summary, _bit_list, prediction_start,
 )
-from mpq.load import sha256_tokens
-from mpq.sweep import spec_budgets, _store
-from mpq.quantize import quantize_weight, dequantize_weight
-from mpq.serialize import MAGIC, _header_bytes
-from mpq.sizes import weight_payload_nbytes
-from mpq.report import (
+from bitbudget.load import sha256_tokens
+from bitbudget.sweep import spec_budgets, _store
+from bitbudget.quantize import quantize_weight, dequantize_weight
+from bitbudget.serialize import MAGIC, _header_bytes
+from bitbudget.sizes import weight_payload_nbytes
+from bitbudget.report import (
     UNIFORM_RUNGS, KQUANT_TYPES, SCHEMA, baseline_record, parameter_count, kquant_method,
     parse_llama_perplexity, uniform_method, validate_baselines, generate_report,
 )
@@ -331,7 +331,7 @@ def additivity(runner, damage, budgets):
 
 def search_plan(damage, budget):
     """Reuse CBC results only for the same budget and full measured table."""
-    from mpq.sweep import _methods
+    from bitbudget.sweep import _methods
     key = hashlib.sha256(json.dumps(damage, sort_keys=True).encode()).hexdigest()
     path = WORK / f"plan-{budget}-{key}.json"
     if not path.exists():

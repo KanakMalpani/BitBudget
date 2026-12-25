@@ -23,10 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from mpq.damage import prediction_start, reference_arrays
-from mpq.load import load_held_out, load_reference
-from mpq.quantize import dequantize_weight, quantize_weight
-from mpq.report import (
+from bitbudget.damage import prediction_start, reference_arrays
+from bitbudget.load import load_held_out, load_reference
+from bitbudget.quantize import dequantize_weight, quantize_weight
+from bitbudget.report import (
     CONTEXT_LENGTH,
     KQUANT_TYPES,
     SCHEMA,
@@ -41,8 +41,8 @@ from mpq.report import (
     uniform_method,
     validate_baselines,
 )
-from mpq.serialize import file_nbytes, write_file
-from mpq.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
+from bitbudget.serialize import file_nbytes, write_file
+from bitbudget.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
 
 
 def write_serialized_file(
@@ -85,7 +85,7 @@ def measure(args: argparse.Namespace) -> dict[str, object]:
 
     spec = QWEN_0_5B
     count = parameter_count(spec)
-    work = args.work_dir if args.work_dir is not None else Path(tempfile.mkdtemp(prefix="mpq-baselines-"))
+    work = args.work_dir if args.work_dir is not None else Path(tempfile.mkdtemp(prefix="bitbudget-baselines-"))
     work.mkdir(parents=True, exist_ok=True)
     model, token_ids, load_error = _load_reference_text()
     saved = None

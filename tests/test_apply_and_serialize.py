@@ -11,11 +11,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from mpq.apply import apply_allocation
-from mpq.quantize import dequantize_weight
-from mpq.serialize import MAGIC, build_file, file_nbytes, parse_file, read_model, write_file
-from mpq.sizes import payload_nbytes
-from mpq.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
+from bitbudget.apply import apply_allocation
+from bitbudget.quantize import dequantize_weight
+from bitbudget.serialize import MAGIC, build_file, file_nbytes, parse_file, read_model, write_file
+from bitbudget.sizes import payload_nbytes
+from bitbudget.spec import QWEN_0_5B, Allocation, ModelSpec, uniform_allocation
 
 TINY = ModelSpec(
     name="tiny",

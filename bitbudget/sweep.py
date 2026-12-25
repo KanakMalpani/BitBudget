@@ -14,7 +14,7 @@ from typing import Any
 import torch
 from torch import nn
 
-from mpq.damage import (
+from bitbudget.damage import (
     calibration_identity,
     damage_map,
     inference_dtype,
@@ -24,10 +24,10 @@ from mpq.damage import (
     score_allocation,
     write_json,
 )
-from mpq.load import sha256_tokens
-from mpq.search import exact_allocation, greedy_allocation, uniform_baseline
-from mpq.serialize import file_nbytes, write_file
-from mpq.spec import Allocation, ModelSpec, uniform_allocation
+from bitbudget.load import sha256_tokens
+from bitbudget.search import exact_allocation, greedy_allocation, uniform_baseline
+from bitbudget.serialize import file_nbytes, write_file
+from bitbudget.spec import Allocation, ModelSpec, uniform_allocation
 
 SWEEP_POINTS = 10
 
@@ -302,7 +302,7 @@ def _store(
         "kind": "sweep",
         "complete": complete,
         "model": spec.name,
-        "search": "mpq.search",
+        "search": "bitbudget.search",
         "inputs": inputs,
         "budgets": budgets,
         "fp16_floor_bytes": floor,

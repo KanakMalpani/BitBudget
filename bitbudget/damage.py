@@ -21,11 +21,11 @@ import numpy as np
 import torch
 from torch import nn
 
-from mpq.apply import apply_allocation
-from mpq.load import sha256_tokens
-from mpq.quantize import dequantize_weight
-from mpq.serialize import file_nbytes
-from mpq.spec import Allocation, ModelSpec, Unit
+from bitbudget.apply import apply_allocation
+from bitbudget.load import sha256_tokens
+from bitbudget.quantize import dequantize_weight
+from bitbudget.serialize import file_nbytes
+from bitbudget.spec import Allocation, ModelSpec, Unit
 
 _KL_TEXT = "mean per-token D_KL(p_ref || p_q) in fp32"
 _PROXY_TEXT = "layer-output squared error on Reference inputs"

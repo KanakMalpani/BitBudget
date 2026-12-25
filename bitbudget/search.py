@@ -19,8 +19,8 @@ from dataclasses import dataclass
 
 import pulp
 
-from mpq.serialize import file_nbytes
-from mpq.spec import Allocation, ModelSpec, Unit, uniform_allocation
+from bitbudget.serialize import file_nbytes
+from bitbudget.spec import Allocation, ModelSpec, Unit, uniform_allocation
 
 # Five allowed decoder widths, so a step of one rank on an earlier Unit
 # outweighs every later rank in the chunk. Six Units keep the largest
@@ -350,7 +350,7 @@ def _cbc() -> pulp.COIN_CMD:
         options=["randomCbcSeed 1"],
     )
     if not solver.available():
-        raise RuntimeError("CBC is not available; install mpq with the pulp CBC extra")
+        raise RuntimeError("CBC is not available; install bitbudget with the pulp CBC extra")
     return solver
 
 

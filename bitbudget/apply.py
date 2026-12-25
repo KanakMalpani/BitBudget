@@ -9,8 +9,8 @@ from typing import Mapping
 
 import numpy as np
 
-from mpq.quantize import QuantizedWeight, quantize_weight
-from mpq.spec import Allocation, ModelSpec
+from bitbudget.quantize import QuantizedWeight, quantize_weight
+from bitbudget.spec import Allocation, ModelSpec
 
 
 @dataclass(frozen=True)

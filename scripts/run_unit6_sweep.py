@@ -12,9 +12,9 @@ from pathlib import Path
 
 import torch
 
-from mpq.load import load_calibration, load_held_out, load_reference, load_tokenizer
-from mpq.spec import QWEN_0_5B
-from mpq.sweep import run_sweep
+from bitbudget.load import load_calibration, load_held_out, load_reference, load_tokenizer
+from bitbudget.spec import QWEN_0_5B
+from bitbudget.sweep import run_sweep
 
 
 def main(argv: list[str] | None = None) -> None:

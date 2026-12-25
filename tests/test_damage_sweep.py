@@ -12,7 +12,7 @@ import pytest
 import torch
 from torch import nn
 
-from mpq.damage import (
+from bitbudget.damage import (
     correlation_summary,
     inference_dtype,
     layer_output_proxy,
@@ -22,11 +22,11 @@ from mpq.damage import (
     run_additivity,
     score_allocation,
 )
-from mpq.report import generate_report, load_results, sweep_budgets
-from mpq.quantize import dequantize_weight, quantize_weight
-from mpq.serialize import file_nbytes
-from mpq.spec import QWEN_0_5B, Allocation, ModelSpec, Unit, uniform_allocation
-from mpq.sweep import run_sweep, spec_budgets
+from bitbudget.report import generate_report, load_results, sweep_budgets
+from bitbudget.quantize import dequantize_weight, quantize_weight
+from bitbudget.serialize import file_nbytes
+from bitbudget.spec import QWEN_0_5B, Allocation, ModelSpec, Unit, uniform_allocation
+from bitbudget.sweep import run_sweep, spec_budgets
 
 TINY = ModelSpec(
     name="tiny",

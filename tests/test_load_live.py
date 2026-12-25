@@ -15,7 +15,7 @@ import pytest
 import torch
 import transformers
 
-from mpq.load import (
+from bitbudget.load import (
     CALIBRATION_SEED,
     CALIBRATION_SEQUENCES,
     C4_DATA_FILE,
@@ -38,7 +38,7 @@ from mpq.load import (
     state_dict_mismatches,
     summarize_parameters,
 )
-from mpq.spec import QWEN_0_5B
+from bitbudget.spec import QWEN_0_5B
 
 pytestmark = pytest.mark.live
 

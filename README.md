@@ -1,10 +1,10 @@
-# MPQ
+# BitBudget
 
-[![MPQ. Mixed-precision quantization for Qwen2.5-0.5B-Instruct. The heatmap shows the 397.38 MB exact allocation across 24 decoder layers.](docs/readme-cover.png)](results/REPORT.md)
+[![BitBudget. Mixed-precision quantization for Qwen2.5-0.5B-Instruct. The heatmap shows the 397.38 MB exact allocation across 24 decoder layers.](docs/readme-cover.png)](results/REPORT.md)
 
-**Choose a bit-width for each weight matrix under a whole-file byte limit.** MPQ compares exact search, greedy search, and uniform round-to-nearest quantization on Qwen2.5-0.5B-Instruct.
+**Choose a bit-width for each weight matrix under a whole-file byte limit.** BitBudget compares exact search, greedy search, and uniform round-to-nearest quantization on Qwen2.5-0.5B-Instruct.
 
-[Benchmark report](results/REPORT.md) · [Standalone HTML](results/REPORT.html) · [Reproduce the run](docs/production.md) · [Verification record](results/search_verification.json)
+[Benchmark report](results/REPORT.md) · [Standalone HTML](results/REPORT.html) · [Reproduce the run](docs/production.md) · [Verification record](results/search_verification.json) · [GitHub](https://github.com/KanakMalpani/BitBudget)
 
 ## What the benchmark found
 
@@ -50,7 +50,7 @@ Five tests load the pinned model and datasets. Use `python -m pytest -m "not liv
 <details>
 <summary>Run the study from the command line</summary>
 
-Run from the repository root. The first three commands select CUDA when available. Allow about 12 GB for the 31 MPQ files, plus space for model and dataset caches.
+Run from the repository root. The first three commands select CUDA when available. Allow about 12 GB for the 31 BitBudget files, plus space for model and dataset caches.
 
 ```bash
 python -m scripts.run_unit3_damage --batch-size 1

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import torch
 
-from mpq.load import (
+from bitbudget.load import (
     CALIBRATION_SEED,
     CALIBRATION_SEQUENCES,
     C4_DATA_FILE,
@@ -37,7 +37,7 @@ from mpq.load import (
     state_dict_mismatches,
     summarize_parameters,
 )
-from mpq.spec import ModelSpec, QWEN_0_5B
+from bitbudget.spec import ModelSpec, QWEN_0_5B
 
 
 class _Chars:
