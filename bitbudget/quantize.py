@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from mpq.spec import GROUP_SIZE
+from bitbudget.spec import GROUP_SIZE
 
 _FP16_MAX = float(np.finfo(np.float16).max)
 

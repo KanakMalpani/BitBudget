@@ -11,10 +11,10 @@ from pathlib import Path
 
 import torch
 
-from mpq.damage import run_additivity
-from mpq.load import load_calibration, load_held_out, load_reference, load_tokenizer
-from mpq.spec import QWEN_0_5B
-from mpq.sweep import spec_budgets
+from bitbudget.damage import run_additivity
+from bitbudget.load import load_calibration, load_held_out, load_reference, load_tokenizer
+from bitbudget.spec import QWEN_0_5B
+from bitbudget.sweep import spec_budgets
 
 
 def main(argv: list[str] | None = None) -> None:

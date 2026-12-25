@@ -16,10 +16,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Mapping, Never, Sequence
 
-from mpq.damage import prediction_start
-from mpq.serialize import file_nbytes
-from mpq.spec import PROJECTION_ORDER, QWEN_0_5B, ModelSpec, uniform_allocation
-from mpq.sweep import spec_budgets
+from bitbudget.damage import prediction_start
+from bitbudget.serialize import file_nbytes
+from bitbudget.spec import PROJECTION_ORDER, QWEN_0_5B, ModelSpec, uniform_allocation
+from bitbudget.sweep import spec_budgets
 
 try:
     import matplotlib
@@ -40,8 +40,8 @@ BASELINE_FIELDS = (
     "notes",
 )
 DOCUMENT_FIELDS = ("context_length", "dry_run", "model", "n_parameters", "records", "schema")
-SCHEMA = "mpq.baselines.v1"
-REPORT_SCHEMA = "mpq.report.v1"
+SCHEMA = "bitbudget.baselines.v1"
+REPORT_SCHEMA = "bitbudget.report.v1"
 CONTEXT_LENGTH = 512
 UNIFORM_RUNGS = ((1, 4), (2, 4), (4, 4), (8, 8), (16, 16))
 KQUANT_TYPES = ("Q2_K", "Q3_K_M", "Q4_K_M", "Q5_K_M")

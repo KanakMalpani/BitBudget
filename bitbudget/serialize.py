@@ -14,10 +14,11 @@ from typing import BinaryIO, Iterator, Mapping
 
 import numpy as np
 
-from mpq.quantize import QuantizedWeight, dequantize_weight, quantize_weight
-from mpq.sizes import weight_payload_nbytes
-from mpq.spec import GROUP_SIZE, Allocation, FixedTensor, ModelSpec, Unit
+from bitbudget.quantize import QuantizedWeight, dequantize_weight, quantize_weight
+from bitbudget.sizes import weight_payload_nbytes
+from bitbudget.spec import GROUP_SIZE, Allocation, FixedTensor, ModelSpec, Unit
 
+# Keep the original MPQ1 magic so files written before the BitBudget rename still load.
 MAGIC = b"MPQ1"
 _HEADER = struct.Struct("<4sI")
 

@@ -4,10 +4,10 @@ import struct
 import numpy as np
 import pytest
 
-from mpq.quantize import dequantize_weight, quantize_weight
-from mpq.serialize import MAGIC, build_file, file_nbytes, parse_file
-from mpq.sizes import payload_nbytes
-from mpq.spec import QWEN_0_5B, ModelSpec, uniform_allocation
+from bitbudget.quantize import dequantize_weight, quantize_weight
+from bitbudget.serialize import MAGIC, build_file, file_nbytes, parse_file
+from bitbudget.sizes import payload_nbytes
+from bitbudget.spec import QWEN_0_5B, ModelSpec, uniform_allocation
 
 TINY = ModelSpec(
     name="tiny",

@@ -748,7 +748,7 @@
       }
     ]
   },
-  "schema": "mpq.report.v1",
+  "schema": "bitbudget.report.v1",
   "uniform_unspent": [
     {
       "budget": 173179536,

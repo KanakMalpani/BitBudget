@@ -10,9 +10,9 @@ from pathlib import Path
 
 import torch
 
-from mpq.damage import inference_dtype, measure_damage_tables
-from mpq.load import load_calibration, load_reference, load_tokenizer
-from mpq.spec import QWEN_0_5B
+from bitbudget.damage import inference_dtype, measure_damage_tables
+from bitbudget.load import load_calibration, load_reference, load_tokenizer
+from bitbudget.spec import QWEN_0_5B
 
 
 def main(argv: list[str] | None = None) -> None:

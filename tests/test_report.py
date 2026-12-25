@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from mpq.serialize import MAGIC, build_file, file_nbytes
-from mpq.spec import PROJECTION_ORDER, ModelSpec, uniform_allocation
+from bitbudget.serialize import MAGIC, build_file, file_nbytes
+from bitbudget.spec import PROJECTION_ORDER, ModelSpec, uniform_allocation
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINES_SCRIPT = ROOT / "scripts" / "run_baselines.py"
@@ -25,7 +25,7 @@ TINY = ModelSpec(
 
 
 def test_pearson_and_spearman_match_known_relationships() -> None:
-    from mpq.report import average_ranks, pearson, spearman
+    from bitbudget.report import average_ranks, pearson, spearman
 
     assert pearson([1.0, 2.0, 3.0, 4.0], [1.0, 2.0, 3.0, 4.0]) == pytest.approx(1.0)
     assert pearson([1.0, 2.0, 3.0, 4.0], [4.0, 3.0, 2.0, 1.0]) == pytest.approx(-1.0)
@@ -41,8 +41,8 @@ def test_pearson_and_spearman_match_known_relationships() -> None:
 
 
 def test_ten_budgets_run_from_the_two_bit_file_to_the_eight_bit_file() -> None:
-    from mpq.report import sweep_budgets
-    from mpq.spec import QWEN_0_5B
+    from bitbudget.report import sweep_budgets
+    from bitbudget.spec import QWEN_0_5B
 
     budgets = sweep_budgets()
     assert len(budgets) == 10
@@ -53,7 +53,7 @@ def test_ten_budgets_run_from_the_two_bit_file_to_the_eight_bit_file() -> None:
 
 
 def test_pareto_frontier_keeps_undominated_files() -> None:
-    from mpq.report import ParetoPoint, pareto_frontier
+    from bitbudget.report import ParetoPoint, pareto_frontier
 
     points = [
         ParetoPoint("uniform_rtn_2_4", "uniform", 80, 11.0),
@@ -82,8 +82,8 @@ def test_pareto_frontier_keeps_undominated_files() -> None:
 
 
 def test_dry_run_writes_a_schema_valid_baseline_file(tmp_path: Path) -> None:
-    from mpq.report import BASELINE_FIELDS, KQUANT_TYPES, UNIFORM_RUNGS, validate_baselines
-    from mpq.spec import QWEN_0_5B
+    from bitbudget.report import BASELINE_FIELDS, KQUANT_TYPES, UNIFORM_RUNGS, validate_baselines
+    from bitbudget.spec import QWEN_0_5B
 
     output = tmp_path / "baselines.json"
     first = subprocess.run(
@@ -153,14 +153,14 @@ def test_dry_run_writes_a_schema_valid_baseline_file(tmp_path: Path) -> None:
         text=True,
     )
     assert failed.returncode == 1
-    from mpq.report import validate_baselines as check
+    from bitbudget.report import validate_baselines as check
 
     with pytest.raises(ValueError):
         check(broken)
 
 
 def test_llama_perplexity_log_parses_the_final_estimate() -> None:
-    from mpq.report import parse_llama_perplexity, scored_tokens_per_chunk
+    from bitbudget.report import parse_llama_perplexity, scored_tokens_per_chunk
 
     log = "\n".join(
         [
@@ -190,7 +190,7 @@ def test_on_disk_uniform_file_matches_the_budget_formula(tmp_path: Path) -> None
 
 
 def test_report_builds_frontier_correlations_and_plots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from mpq import report
+    from bitbudget import report
 
     monkeypatch.setattr(report, "plt", None)
     results = tmp_path / "results"
@@ -280,7 +280,7 @@ def test_report_builds_frontier_correlations_and_plots(tmp_path: Path, monkeypat
 
 
 def test_unrecognized_json_does_not_stop_the_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from mpq import report
+    from bitbudget import report
 
     monkeypatch.setattr(report, "plt", None)
     results = tmp_path / "results"
@@ -301,7 +301,7 @@ def test_unrecognized_json_does_not_stop_the_report(tmp_path: Path, monkeypatch:
 
 
 def test_mpl_heatmap_draws_every_panel_and_the_embedding(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from mpq.report import EvalPoint, _mpl_heatmap, heatmap_layout
+    from bitbudget.report import EvalPoint, _mpl_heatmap, heatmap_layout
 
     exact_bits = _allocation(4, 8)
     greedy_bits = _allocation(2, 4)
@@ -320,7 +320,7 @@ def test_mpl_heatmap_draws_every_panel_and_the_embedding(tmp_path: Path, monkeyp
     assert all(cell != 0 for panel in layout for row in panel["matrix"] for cell in row)
 
     fake = _RecordingPyplot()
-    monkeypatch.setattr("mpq.report.plt", fake)
+    monkeypatch.setattr("bitbudget.report.plt", fake)
     _mpl_heatmap(tmp_path / "heatmap.png", points)
     drawn = fake.figures[0].axes[0]
     assert len(drawn) == 3
@@ -335,7 +335,7 @@ def test_mpl_heatmap_draws_every_panel_and_the_embedding(tmp_path: Path, monkeyp
 
 
 def test_matplotlib_backend_is_agg_when_it_is_installed() -> None:
-    from mpq import report
+    from bitbudget import report
 
     try:
         import matplotlib
@@ -386,7 +386,7 @@ def _record(method: str, file_nbytes: int, ppl: float, damage: float | None = No
 
 
 def _eval_point(method: str, series: str, bits: dict[str, int], budget: int) -> "object":
-    from mpq.report import EvalPoint
+    from bitbudget.report import EvalPoint
 
     return EvalPoint(
         method,

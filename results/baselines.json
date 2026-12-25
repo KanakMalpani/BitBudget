@@ -86,5 +86,5 @@
       "wikitext2_ppl": 15.6634
     }
   ],
-  "schema": "mpq.baselines.v1"
+  "schema": "bitbudget.baselines.v1"
 }

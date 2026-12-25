@@ -10,11 +10,11 @@ import hashlib
 import struct
 from pathlib import Path
 
-from mpq import QWEN_0_5B as spec, Allocation, file_nbytes
-from mpq.damage import damage_map, predicted_kl, write_json
-from mpq.search import _byte_costs
-from mpq.serialize import MAGIC, _header_bytes
-from mpq.sweep import spec_budgets
+from bitbudget import QWEN_0_5B as spec, Allocation, file_nbytes
+from bitbudget.damage import damage_map, predicted_kl, write_json
+from bitbudget.search import _byte_costs
+from bitbudget.serialize import MAGIC, _header_bytes
+from bitbudget.sweep import spec_budgets
 
 
 PACKED_WEIGHTS = Path(".venv/benchmark/weights")

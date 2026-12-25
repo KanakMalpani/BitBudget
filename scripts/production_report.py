@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from mpq.report import generate_report
+from bitbudget.report import generate_report
 
 ROOT = Path("results")
 
@@ -101,7 +101,7 @@ def main():
     largest = summary["damage"]["largest_unit_damage"]
     html = f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MPQ | Qwen2.5-0.5B-Instruct benchmark</title>
+<title>BitBudget | Qwen2.5-0.5B-Instruct benchmark</title>
 <style>
 *{{box-sizing:border-box}} body{{margin:auto;padding:36px 5vw 80px;max-width:1190px;color:#142b39;
 font:16px/1.6 system-ui,sans-serif;background:#fcfcfa}}
@@ -121,7 +121,7 @@ figure{{margin:20px 0;overflow:auto}} .map svg{{min-width:1280px}} code{{overflo
 @media print{{nav{{display:none}}body{{font-size:12px;padding:0}}table{{font-size:10px}}
 th,td{{padding:4px}}figure,table{{break-inside:avoid}}svg,.map svg{{min-width:0}}}}
 </style>
-<header><small>MPQ &nbsp; / &nbsp; QWEN2.5-0.5B-INSTRUCT &nbsp; / &nbsp; 494,032,768 PARAMETERS</small>
+<header><small>BITBUDGET &nbsp; / &nbsp; QWEN2.5-0.5B-INSTRUCT &nbsp; / &nbsp; 494,032,768 PARAMETERS</small>
 <h1>Model quality by file size</h1>
 <p>{takeaway}</p>
 <nav><a href="#sweep">Budget sweep</a><a href="#files">File comparison</a>
@@ -165,7 +165,7 @@ of 24 decoder blocks. The budgets increase from left to right across two rows pe
 <p>The reference was the released bfloat16 Qwen checkpoint. Calibration used 128 sequences of
 512 tokens from C4 English, seed 0. Held-out scoring used 584 complete WikiText-2 test chunks
 of 512 tokens, with 255 second-half predictions each, for 148,920 predictions. Search used
-only calibration scores. MPQ used round-to-nearest quantization for every allocation.</p>
+only calibration scores. BitBudget used round-to-nearest quantization for every allocation.</p>
 <p>PyTorch 2.16.0+cu132 ran on the NVIDIA GeForce RTX 5050 Laptop GPU with BF16 autocast and
 FP32 KL reduction. llama.cpp b13569 quantized the same checkpoint converted to BF16 GGUF.
 The independent integer check verified the CBC minimum at all ten budgets. The file check covered
