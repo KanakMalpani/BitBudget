@@ -2,9 +2,9 @@
 
 [![BitBudget. Mixed-precision quantization for Qwen2.5-0.5B-Instruct. The heatmap shows the 397.38 MB exact allocation across 24 decoder layers.](docs/readme-cover.png)](results/REPORT.md)
 
-**Choose a bit-width for each weight matrix under a whole-file byte limit.** BitBudget compares exact search, greedy search, and uniform round-to-nearest quantization on Qwen2.5-0.5B-Instruct.
+**How much model quality can you fit in a fixed number of bytes?** BitBudget chooses a bit-width for each weight matrix in Qwen2.5-0.5B-Instruct. It compares exact search, greedy search, and uniform quantization under the same ten file-size limits.
 
-[Benchmark report](results/REPORT.md) · [Standalone HTML](results/REPORT.html) · [Reproduce the run](docs/production.md) · [Verification record](results/search_verification.json) · [GitHub](https://github.com/KanakMalpani/BitBudget)
+[Benchmark report](results/REPORT.md) · [Standalone HTML](results/REPORT.html) · [Quick start](#quick-start) · [Reproduce the CUDA run](docs/production.md) · [Verification record](results/search_verification.json)
 
 ## What the benchmark found
 
@@ -36,21 +36,38 @@ The file includes packed weights, quantization scales, zero points, norms, biase
 
 The 2-, 4-, and 8-bit formats use groups of 128 input weights with one fp16 scale and one fp16 zero point per group. The 1-bit format stores the sign and encodes zero with the positive sign. Norms and the query, key, and value biases stay bfloat16.
 
-## Run it
+## Quick start
 
-Use Python 3.12 in a virtual environment.
+Clone BitBudget and create a Python 3.12 environment.
+
+```bash
+git clone https://github.com/KanakMalpani/BitBudget.git
+cd BitBudget
+python -m venv .venv
+```
+
+Activate it with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in PowerShell. Then install the package and run the offline tests.
 
 ```bash
 python -m pip install -e ".[dev]"
-python -m pytest
+python -m pytest -m "not live"
 ```
 
-Five tests load the pinned model and datasets. Use `python -m pytest -m "not live"` for a run without those downloads.
+Check the [uniform 4-bit result](results/baselines.json) in Python. BitBudget can calculate the exact file size from the model dimensions alone, without a GPU or a checkpoint download.
+
+```python
+from bitbudget import QWEN_0_5B, file_nbytes, uniform_allocation
+
+allocation = uniform_allocation(QWEN_0_5B, decoder_bits=4, embedding_bits=4)
+print(f"{file_nbytes(QWEN_0_5B, allocation):,} bytes")  # 262,636,176 bytes
+```
+
+Run `python -m pytest` to include five live checks that load the pinned [Qwen checkpoint](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct), [C4](https://huggingface.co/datasets/allenai/c4), and [WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext). The [loader record](results/unit1_loader_verification.json) lists the revisions. Model weights and full datasets are downloaded separately.
 
 <details>
-<summary>Run the study from the command line</summary>
+<summary>Run the reference implementation from the command line</summary>
 
-Run from the repository root. The first three commands select CUDA when available. Allow about 12 GB for the 31 BitBudget files, plus space for model and dataset caches.
+Use a fresh checkout to keep the published results intact. The first three commands select CUDA when available. Allow about 12 GB for the 31 BitBudget files (`.mpq`), plus space for model and dataset caches.
 
 ```bash
 python -m scripts.run_unit3_damage --batch-size 1

@@ -8,3 +8,16 @@ __pycache__/
 *.pt
 *.bin
 *.mpq
+
+# Local credentials and benchmark inputs
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.pth
+*.ckpt
+*.ppl.log
+wiki.test.raw
