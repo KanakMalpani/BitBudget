@@ -94,3 +94,7 @@ To measure k-quants, put `llama-quantize` and `llama-perplexity` on PATH and pas
 | [Baseline data](results/baselines.json) | Five uniform allocations and four llama.cpp k-quants |
 
 [Glossary](GLOSSARY.md) · [Design decisions](docs/adr)
+
+## License
+
+BitBudget’s code is available under the [MIT License](LICENSE). The Qwen checkpoint, datasets, and external tools retain their own licenses.
